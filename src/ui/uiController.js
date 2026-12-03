@@ -3,8 +3,71 @@
 
   const Dynamo = (global.Dynamo = global.Dynamo || {});
 
+  const LOCK_ICON_SVG =
+    '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' +
+    '<rect x="5" y="11" width="14" height="10" rx="2" fill="#101d28" stroke="#8ea9bc" stroke-width="1.8"/>' +
+    '<path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="#8ea9bc" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<circle cx="12" cy="16" r="1.5" fill="#8ea9bc"/>' +
+    '</svg>';
+
+  function buildEmblemSvg(level) {
+    const a = level.accent;
+    const s = level.secondary;
+
+    switch (level.id) {
+      case 1:
+        return (
+          '<svg viewBox="0 0 140 64" class="level-emblem-svg" aria-hidden="true">' +
+          `<circle cx="70" cy="32" r="22" fill="none" stroke="${s}" stroke-width="1.5" stroke-opacity="0.55"/>` +
+          `<circle cx="70" cy="32" r="11" fill="none" stroke="${a}" stroke-width="1.5"/>` +
+          `<line x1="22" y1="32" x2="118" y2="32" stroke="${a}" stroke-width="2" stroke-opacity="0.85"/>` +
+          `<rect x="18" y="25" width="14" height="14" rx="2" fill="#0d2636" stroke="${a}" stroke-width="1.5"/>` +
+          `<rect x="108" y="25" width="14" height="14" rx="2" fill="#2a1f10" stroke="${s}" stroke-width="1.5"/>` +
+          '</svg>'
+        );
+      case 2:
+        return (
+          '<svg viewBox="0 0 140 64" class="level-emblem-svg" aria-hidden="true">' +
+          `<circle cx="70" cy="32" r="20" fill="none" stroke="${a}" stroke-width="2" stroke-dasharray="9 5"/>` +
+          `<path d="M36 22 L46 32 L36 42" fill="none" stroke="${a}" stroke-width="2" stroke-linecap="round"/>` +
+          `<path d="M104 22 L94 32 L104 42" fill="none" stroke="${a}" stroke-width="2" stroke-linecap="round"/>` +
+          `<circle cx="70" cy="32" r="7" fill="#181208" stroke="${s}" stroke-width="1.8"/>` +
+          '</svg>'
+        );
+      case 3:
+        return (
+          '<svg viewBox="0 0 140 64" class="level-emblem-svg" aria-hidden="true">' +
+          `<circle cx="44" cy="32" r="16" fill="none" stroke="${a}" stroke-width="1.8"/>` +
+          `<circle cx="96" cy="32" r="16" fill="none" stroke="${s}" stroke-width="1.8"/>` +
+          `<line x1="44" y1="16" x2="96" y2="48" stroke="${a}" stroke-width="1.6"/>` +
+          `<line x1="44" y1="48" x2="96" y2="16" stroke="${s}" stroke-width="1.6"/>` +
+          `<circle cx="70" cy="32" r="4" fill="#e6f1f7"/>` +
+          '</svg>'
+        );
+      case 4:
+        return (
+          '<svg viewBox="0 0 140 64" class="level-emblem-svg" aria-hidden="true">' +
+          `<polygon points="70,8 82,24 102,20 88,36 100,52 78,46 70,58 62,46 40,52 52,36 38,20 58,24" fill="none" stroke="${a}" stroke-width="1.7" stroke-linejoin="round"/>` +
+          `<polyline points="24,42 36,28 42,35 54,18" fill="none" stroke="${s}" stroke-width="1.8" stroke-linecap="round"/>` +
+          `<polyline points="116,22 104,36 98,29 86,46" fill="none" stroke="${s}" stroke-width="1.8" stroke-linecap="round"/>` +
+          `<circle cx="70" cy="33" r="6" fill="#291018" stroke="${a}" stroke-width="1.5"/>` +
+          '</svg>'
+        );
+      case 5:
+      default:
+        return (
+          '<svg viewBox="0 0 140 64" class="level-emblem-svg" aria-hidden="true">' +
+          `<circle cx="70" cy="32" r="24" fill="none" stroke="${s}" stroke-width="1.5" stroke-dasharray="4 3"/>` +
+          `<polygon points="70,10 91,25 83,50 57,50 49,25" fill="none" stroke="${a}" stroke-width="1.8" stroke-linejoin="round"/>` +
+          `<polygon points="70,10 83,50 49,25 91,25 57,50" fill="none" stroke="${s}" stroke-width="1.1" stroke-opacity="0.75"/>` +
+          `<circle cx="70" cy="32" r="5" fill="${a}"/>` +
+          '</svg>'
+        );
+    }
+  }
+
   /**
-   * Controls screen-specific DOM visibility and button bindings
+   * Controls screen-specific DOM visibility, level cards rendering, and button bindings
    * so only elements relevant to the active game state are displayed.
    */
   class UIController {
@@ -16,6 +79,19 @@
       this._onStart = () => this._handlers.onStart();
       this._onHowToPlay = () => this.setHowToPlayOpen(true);
       this._onHowToBack = () => this.setHowToPlayOpen(false);
+      this._onHowToStart = () => this._handlers.onStartLevelOne();
+      this._onLevelsHome = () => this._handlers.onHome();
+      this._onLevelGridClick = (event) => {
+        const card =
+          event.target && typeof event.target.closest === 'function'
+            ? event.target.closest('.level-card')
+            : null;
+        if (!card || card.disabled) return;
+        const levelId = Number(card.dataset.levelId);
+        if (Number.isInteger(levelId)) {
+          this._handlers.onSelectLevel(levelId);
+        }
+      };
       this._onPause = () => this._handlers.onPause();
       this._onResume = () => this._handlers.onResume();
       this._onQuit = () => this._handlers.onQuit();
@@ -27,7 +103,9 @@
       this._els.btnStart.addEventListener('click', this._onStart);
       this._els.btnHowToPlay.addEventListener('click', this._onHowToPlay);
       this._els.btnHowToBack.addEventListener('click', this._onHowToBack);
-      this._els.btnHowToStart.addEventListener('click', this._onStart);
+      this._els.btnHowToStart.addEventListener('click', this._onHowToStart);
+      this._els.btnLevelsHome.addEventListener('click', this._onLevelsHome);
+      this._els.levelGrid.addEventListener('click', this._onLevelGridClick);
       this._els.btnPause.addEventListener('click', this._onPause);
       this._els.btnResume.addEventListener('click', this._onResume);
       this._els.btnQuit.addEventListener('click', this._onQuit);
@@ -37,7 +115,9 @@
       this._els.btnStart.removeEventListener('click', this._onStart);
       this._els.btnHowToPlay.removeEventListener('click', this._onHowToPlay);
       this._els.btnHowToBack.removeEventListener('click', this._onHowToBack);
-      this._els.btnHowToStart.removeEventListener('click', this._onStart);
+      this._els.btnHowToStart.removeEventListener('click', this._onHowToStart);
+      this._els.btnLevelsHome.removeEventListener('click', this._onLevelsHome);
+      this._els.levelGrid.removeEventListener('click', this._onLevelGridClick);
       this._els.btnPause.removeEventListener('click', this._onPause);
       this._els.btnResume.removeEventListener('click', this._onResume);
       this._els.btnQuit.removeEventListener('click', this._onQuit);
@@ -56,13 +136,73 @@
       }
     }
 
+    renderLevelCards(levelsWithStatus) {
+      const grid = this._els.levelGrid;
+      grid.innerHTML = '';
+
+      for (const level of levelsWithStatus) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `level-card ${level.unlocked ? 'is-unlocked' : 'is-locked'}`;
+        if (level.completed) {
+          card.classList.add('is-completed');
+        }
+        card.dataset.levelId = String(level.id);
+        card.disabled = !level.unlocked;
+        card.setAttribute('role', 'listitem');
+        card.setAttribute('aria-disabled', level.unlocked ? 'false' : 'true');
+        card.setAttribute(
+          'aria-label',
+          `Level ${level.id}: ${level.name}, ${level.difficulty}, ${
+            level.unlocked ? (level.completed ? 'Completed' : 'Unlocked') : 'Locked'
+          }`
+        );
+
+        card.style.setProperty('--card-accent', level.accent);
+        card.style.setProperty('--card-surface', level.surface);
+
+        const pillClass = !level.unlocked
+          ? 'pill-locked'
+          : level.completed
+          ? 'pill-cleared'
+          : 'pill-open';
+        const pillText = !level.unlocked
+          ? 'LOCKED'
+          : level.completed
+          ? 'CLEARED'
+          : 'OPEN';
+
+        const ctaText = level.unlocked
+          ? 'ENTER CHAMBER'
+          : `CLEAR LVL ${String(level.id - 1).padStart(2, '0')} TO UNLOCK`;
+
+        card.innerHTML =
+          `<div class="level-card-top">` +
+          `<span class="level-number">LVL ${level.code}</span>` +
+          `<span class="level-lock-pill ${pillClass}">${pillText}</span>` +
+          `</div>` +
+          `<div class="level-emblem">` +
+          buildEmblemSvg(level) +
+          (level.unlocked ? '' : `<div class="level-lock-overlay">${LOCK_ICON_SVG}</div>`) +
+          `</div>` +
+          `<h3 class="level-name">${level.name}</h3>` +
+          `<span class="level-diff diff-${level.difficultyKey}">${level.difficulty}</span>` +
+          `<p class="level-desc">${level.description}</p>` +
+          `<span class="level-cta">${ctaText}</span>`;
+
+        grid.appendChild(card);
+      }
+    }
+
     syncState(stateName) {
       const { STATES } = Dynamo.CONFIG;
       const isTitle = stateName === STATES.TITLE;
+      const isLevelSelect = stateName === STATES.LEVEL_SELECT;
       const isActive = stateName === STATES.ACTIVE;
       const isPaused = stateName === STATES.PAUSED;
 
       this._els.screenTitle.hidden = !isTitle;
+      this._els.screenLevelSelect.hidden = !isLevelSelect;
       this._els.hudBar.hidden = !isActive;
       this._els.screenPause.hidden = !isPaused;
 
@@ -79,4 +219,3 @@
 
   Dynamo.UIController = UIController;
 })(window);
-

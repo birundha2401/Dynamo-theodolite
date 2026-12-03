@@ -212,6 +212,43 @@
               </div>
             </section>
 
+            <!-- Level Selection Screen -->
+            <section
+              id="screen-level-select"
+              class="screen screen-level-select"
+              aria-label="Level selection"
+              hidden
+            >
+              <div class="arcade-panel levels-panel">
+                <span class="corner-bracket corner-tl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-tr" aria-hidden="true"></span>
+                <span class="corner-bracket corner-bl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-br" aria-hidden="true"></span>
+
+                <header class="levels-header">
+                  <p class="panel-kicker">TURBINE SECTOR DIRECTORY // G1720</p>
+                  <h2 class="levels-title">SELECT CHAMBER</h2>
+                </header>
+
+                <div
+                  id="level-grid"
+                  class="level-grid"
+                  role="list"
+                  aria-label="Turbine pit levels"
+                ></div>
+
+                <div class="levels-actions">
+                  <button
+                    id="btn-levels-home"
+                    class="arcade-btn arcade-btn-secondary"
+                    type="button"
+                  >
+                    HOME
+                  </button>
+                </div>
+              </div>
+            </section>
+
             <!-- Active Screen HUD -->
             <header
               id="hud-bar"
@@ -274,6 +311,7 @@
 
     <!-- Core Engine -->
     <script defer src="src/core/config.js"></script>
+    <script defer src="src/core/levels.js"></script>
     <script defer src="src/core/eventBus.js"></script>
     <script defer src="src/core/stateManager.js"></script>
     <script defer src="src/core/input.js"></script>

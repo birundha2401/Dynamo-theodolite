@@ -16,6 +16,7 @@
     MAX_DPR: 2,
     STATES: Object.freeze({
       TITLE: 'TITLE',
+      LEVEL_SELECT: 'LEVEL_SELECT',
       ACTIVE: 'ACTIVE',
       PAUSED: 'PAUSED',
     }),

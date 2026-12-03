@@ -30,9 +30,14 @@
         C.LOGICAL_HEIGHT,
         C.THEME
       );
+      this.progression = new Dynamo.ProgressionManager();
+      this.activeLevelId = 1;
       this.stateManager = new Dynamo.StateManager(this.events);
       this.ui = new Dynamo.UIController(dom.ui, {
-        onStart: () => this.stateManager.transition(C.STATES.ACTIVE),
+        onStart: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
+        onStartLevelOne: () => this.startLevel(1),
+        onHome: () => this.stateManager.transition(C.STATES.TITLE),
+        onSelectLevel: (levelId) => this.startLevel(levelId),
         onPause: () => this.stateManager.transition(C.STATES.PAUSED),
         onResume: () => this.stateManager.transition(C.STATES.ACTIVE),
         onQuit: () => this.stateManager.transition(C.STATES.TITLE),
@@ -71,7 +76,22 @@
             !buttonFocused &&
             (this.input.wasKeyPressed('Enter') || this.input.wasKeyPressed('Space'))
           ) {
-            this.stateManager.transition(STATES.ACTIVE);
+            this.stateManager.transition(STATES.LEVEL_SELECT);
+          }
+        },
+        render: (ctx) => {
+          this.backdrop.render(ctx);
+        },
+      });
+
+      this.stateManager.register(STATES.LEVEL_SELECT, {
+        enter: () => {
+          this.ui.renderLevelCards(this.progression.getLevelsWithStatus());
+        },
+        update: (dt) => {
+          this.backdrop.update(dt);
+          if (this.input.wasKeyPressed('Escape')) {
+            this.stateManager.transition(STATES.TITLE);
           }
         },
         render: (ctx) => {
@@ -80,8 +100,14 @@
       });
 
       this.stateManager.register(STATES.ACTIVE, {
-        enter: () => {
-          this.ui.setHudReadouts({ chamber: '--', output: '000000' });
+        enter: (_prev, params) => {
+          const requestedId = (params && params.levelId) || this.activeLevelId || 1;
+          this.activeLevelId = this.progression.isUnlocked(requestedId) ? requestedId : 1;
+          const level = this.progression.getLevel(this.activeLevelId);
+          this.ui.setHudReadouts({
+            chamber: level ? `${level.code} · ${level.name}` : '--',
+            output: '000000',
+          });
         },
         update: (dt) => {
           this.backdrop.update(dt);
@@ -118,6 +144,11 @@
     start() {
       this.stateManager.transition(Dynamo.CONFIG.STATES.TITLE);
       this.loop.start();
+    }
+
+    startLevel(levelId) {
+      if (!this.progression.isUnlocked(levelId)) return false;
+      return this.stateManager.transition(Dynamo.CONFIG.STATES.ACTIVE, { levelId });
     }
 
     destroy() {
