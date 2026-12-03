@@ -54,10 +54,12 @@
         onStart: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
         onStartLevelOne: () => this.startLevel(1),
         onHome: () => this.stateManager.transition(C.STATES.TITLE),
+        onOpenLevelSelect: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
         onSelectLevel: (levelId) => this.startLevel(levelId),
         onPause: () => this.stateManager.transition(C.STATES.PAUSED),
         onResume: () => this.stateManager.transition(C.STATES.ACTIVE),
         onQuit: () => this.stateManager.transition(C.STATES.TITLE),
+        onReplayLevel: () => this.startLevel(this.activeLevelId),
         onNextLevel: () => {
           const nextId = this.activeLevelId + 1;
           if (nextId <= MAX_PLAYABLE_LEVEL && this.progression.isUnlocked(nextId)) {
@@ -170,7 +172,11 @@
           if (arena.bridges.length >= targetCount) {
             this._stabilizeTimer += dt;
             if (this._stabilizeTimer >= STABILIZE_HOLD_SECONDS) {
-              this.stateManager.transition(STATES.LEVEL_COMPLETE);
+              const nextState =
+                this.activeLevelId >= MAX_PLAYABLE_LEVEL
+                  ? STATES.GRAND_VICTORY
+                  : STATES.LEVEL_COMPLETE;
+              this.stateManager.transition(nextState);
               return;
             }
           } else {
@@ -206,19 +212,33 @@
           const activeCount = this.mechanics.arena.bridges.length;
           const targetCount = this.mechanics.arena.targetBridges || 2;
 
-          const isFinal = this.activeLevelId === MAX_PLAYABLE_LEVEL;
           this.ui.setLevelCompleteStats({
             kicker: level ? `CHAMBER ${level.code} // ${level.name}` : 'CHAMBER 01 // CALIBRATION',
-            title: isFinal ? 'FINAL LEVEL COMPLETE' : 'LEVEL COMPLETE',
-            subtitle: isFinal
-              ? 'All five hydroelectric turbine chambers stabilized.'
-              : 'Laser bridges stabilized across the turbine chasm.',
+            title: 'LEVEL COMPLETE',
+            subtitle: 'Laser bridges stabilized across the turbine chasm.',
             time: formatDuration(this.levelTimer),
             bridges: `${activeCount} / ${targetCount}`,
-            nextLabel: isFinal ? 'LEVEL SELECT' : 'NEXT LEVEL',
+            nextLabel: 'NEXT LEVEL',
           });
         },
-        // Gameplay, timer, and all movement remain paused until player clicks NEXT LEVEL or HOME
+        // Gameplay, timer, hazards, and all movement remain paused until explicit click
+        update: () => { },
+        render: (ctx) => {
+          this.backdrop.render(ctx);
+          this.arenaRenderer.render(ctx, this.mechanics.arena);
+        },
+      });
+
+      this.stateManager.register(STATES.GRAND_VICTORY, {
+        enter: () => {
+          this.mechanics.releaseGrab();
+          this.progression.markCompleted(this.activeLevelId);
+          this.ui.setGrandVictoryStats({
+            chambers: `${this.progression.getCompletedCount()} / ${Dynamo.LEVELS.length}`,
+            time: formatDuration(this.levelTimer),
+          });
+        },
+        // Gameplay, timer, hazards, and all movement remain paused until explicit click
         update: () => { },
         render: (ctx) => {
           this.backdrop.render(ctx);

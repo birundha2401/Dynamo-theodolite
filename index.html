@@ -379,11 +379,75 @@
                     NEXT LEVEL
                   </button>
                   <button
+                    id="btn-replay-level"
+                    class="arcade-btn arcade-btn-secondary"
+                    type="button"
+                  >
+                    REPLAY LEVEL
+                  </button>
+                  <button
                     id="btn-complete-home"
                     class="arcade-btn arcade-btn-secondary"
                     type="button"
                   >
-                    HOME
+                    RETURN HOME
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Grand Victory Screen (shown only after completing Level 5) -->
+            <section
+              id="screen-grand-victory"
+              class="screen screen-victory"
+              aria-label="Grand victory"
+              hidden
+            >
+              <div class="arcade-panel victory-panel">
+                <span class="corner-bracket corner-tl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-tr" aria-hidden="true"></span>
+                <span class="corner-bracket corner-bl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-br" aria-hidden="true"></span>
+
+                <p class="panel-kicker">SECTOR G1720 // ALL CHAMBERS SYNCHRONIZED</p>
+                <h2 class="victory-title">GRAND VICTORY</h2>
+                <div class="title-divider" aria-hidden="true"></div>
+                <p class="complete-subtitle">
+                  All five hydroelectric turbine pits stabilized. Dynamo Theodolite mastery achieved.
+                </p>
+
+                <div class="complete-stats">
+                  <div class="complete-stat">
+                    <span class="complete-stat-label">CHAMBERS</span>
+                    <span id="victory-chambers" class="complete-stat-value">5 / 5</span>
+                  </div>
+                  <div class="complete-stat">
+                    <span class="complete-stat-label">FINAL TIME</span>
+                    <span id="victory-time" class="complete-stat-value">00:00</span>
+                  </div>
+                </div>
+
+                <div class="complete-actions">
+                  <button
+                    id="btn-victory-replay"
+                    class="arcade-btn arcade-btn-primary arcade-btn-hero"
+                    type="button"
+                  >
+                    REPLAY LEVEL
+                  </button>
+                  <button
+                    id="btn-victory-levels"
+                    class="arcade-btn arcade-btn-secondary"
+                    type="button"
+                  >
+                    LEVEL SELECT
+                  </button>
+                  <button
+                    id="btn-victory-home"
+                    class="arcade-btn arcade-btn-secondary"
+                    type="button"
+                  >
+                    RETURN HOME
                   </button>
                 </div>
               </div>

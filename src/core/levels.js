@@ -78,17 +78,24 @@
     }
 
     isUnlocked(levelId) {
-      if (levelId === 1) return true;
-      return this._completed.has(levelId - 1);
+      if (!this.getLevel(levelId)) return false;
+      for (let prev = 1; prev < levelId; prev++) {
+        if (!this._completed.has(prev)) return false;
+      }
+      return true;
     }
 
     isCompleted(levelId) {
       return this._completed.has(levelId);
     }
 
+    getCompletedCount() {
+      return this._completed.size;
+    }
+
     markCompleted(levelId) {
-      const valid = LEVELS.some((lvl) => lvl.id === levelId);
-      if (!valid) return false;
+      if (!this.getLevel(levelId) || !this.isUnlocked(levelId)) return false;
+      if (this._completed.has(levelId)) return false;
       this._completed.add(levelId);
       this._save();
       return true;
@@ -112,11 +119,15 @@
         const raw = global.localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          for (const id of parsed) {
-            if (LEVELS.some((lvl) => lvl.id === id)) {
-              this._completed.add(id);
-            }
+        if (!Array.isArray(parsed)) return;
+
+        // Enforce strict sequential integrity when restoring persisted progress
+        const validSet = new Set(parsed.filter((id) => LEVELS.some((lvl) => lvl.id === id)));
+        for (const lvl of LEVELS) {
+          if (validSet.has(lvl.id) && this.isUnlocked(lvl.id)) {
+            this._completed.add(lvl.id);
+          } else {
+            break;
           }
         }
       } catch (_err) {
@@ -127,10 +138,8 @@
     _save() {
       try {
         if (!global.localStorage) return;
-        global.localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify(Array.from(this._completed))
-        );
+        const ordered = Array.from(this._completed).sort((a, b) => a - b);
+        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(ordered));
       } catch (_err) {
         // Ignore storage write errors gracefully.
       }

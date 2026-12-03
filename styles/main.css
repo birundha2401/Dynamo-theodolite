@@ -100,8 +100,9 @@ body {
 }
 
 .screen-pause,
-.screen-complete {
-  background: rgba(6, 12, 18, 0.68);
+.screen-complete,
+.screen-victory {
+  background: rgba(6, 12, 18, 0.72);
   backdrop-filter: blur(4px);
 }
 
@@ -1005,9 +1006,19 @@ body {
   color: var(--text-primary);
 }
 
-/* Level Complete Screen */
-.complete-panel {
-  width: min(440px, 90%);
+/* Level Complete & Grand Victory Screens */
+.complete-panel,
+.victory-panel {
+  width: min(460px, 90%);
+  padding: clamp(20px, 3vw, 34px) clamp(20px, 3.2vw, 36px);
+}
+
+.victory-panel {
+  border-top: 2px solid var(--brass-bright);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.78),
+    0 0 36px rgba(196, 147, 63, 0.18),
+    inset 0 1px 0 rgba(236, 193, 109, 0.28);
 }
 
 .complete-title {
@@ -1017,6 +1028,19 @@ body {
   letter-spacing: 0.14em;
   color: var(--text-primary);
   text-shadow: 0 0 18px rgba(57, 213, 244, 0.28);
+}
+
+.victory-title {
+  margin: 0;
+  font-size: clamp(24px, 3.4vw, 38px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fff5d6 0%, var(--brass-bright) 55%, var(--brass-mid) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(236, 193, 109, 0.35));
 }
 
 .complete-subtitle {

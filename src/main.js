@@ -35,6 +35,9 @@
         completeSubtitle: document.getElementById('complete-subtitle'),
         completeTime: document.getElementById('complete-time'),
         completeBridges: document.getElementById('complete-bridges'),
+        screenGrandVictory: document.getElementById('screen-grand-victory'),
+        victoryChambers: document.getElementById('victory-chambers'),
+        victoryTime: document.getElementById('victory-time'),
         btnStart: document.getElementById('btn-start'),
         btnHowToPlay: document.getElementById('btn-how-to-play'),
         btnHowToBack: document.getElementById('btn-howto-back'),
@@ -44,7 +47,11 @@
         btnResume: document.getElementById('btn-resume'),
         btnQuit: document.getElementById('btn-quit'),
         btnNextLevel: document.getElementById('btn-next-level'),
+        btnReplayLevel: document.getElementById('btn-replay-level'),
         btnCompleteHome: document.getElementById('btn-complete-home'),
+        btnVictoryReplay: document.getElementById('btn-victory-replay'),
+        btnVictoryLevels: document.getElementById('btn-victory-levels'),
+        btnVictoryHome: document.getElementById('btn-victory-home'),
       },
     };
 

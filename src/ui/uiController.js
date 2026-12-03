@@ -96,7 +96,11 @@
       this._onResume = () => this._handlers.onResume();
       this._onQuit = () => this._handlers.onQuit();
       this._onNextLevel = () => this._handlers.onNextLevel();
+      this._onReplayLevel = () => this._handlers.onReplayLevel();
       this._onCompleteHome = () => this._handlers.onHome();
+      this._onVictoryReplay = () => this._handlers.onReplayLevel();
+      this._onVictoryLevels = () => this._handlers.onOpenLevelSelect();
+      this._onVictoryHome = () => this._handlers.onHome();
 
       this._bind();
     }
@@ -112,7 +116,11 @@
       this._els.btnResume.addEventListener('click', this._onResume);
       this._els.btnQuit.addEventListener('click', this._onQuit);
       this._els.btnNextLevel.addEventListener('click', this._onNextLevel);
+      this._els.btnReplayLevel.addEventListener('click', this._onReplayLevel);
       this._els.btnCompleteHome.addEventListener('click', this._onCompleteHome);
+      this._els.btnVictoryReplay.addEventListener('click', this._onVictoryReplay);
+      this._els.btnVictoryLevels.addEventListener('click', this._onVictoryLevels);
+      this._els.btnVictoryHome.addEventListener('click', this._onVictoryHome);
     }
 
     destroy() {
@@ -126,7 +134,11 @@
       this._els.btnResume.removeEventListener('click', this._onResume);
       this._els.btnQuit.removeEventListener('click', this._onQuit);
       this._els.btnNextLevel.removeEventListener('click', this._onNextLevel);
+      this._els.btnReplayLevel.removeEventListener('click', this._onReplayLevel);
       this._els.btnCompleteHome.removeEventListener('click', this._onCompleteHome);
+      this._els.btnVictoryReplay.removeEventListener('click', this._onVictoryReplay);
+      this._els.btnVictoryLevels.removeEventListener('click', this._onVictoryLevels);
+      this._els.btnVictoryHome.removeEventListener('click', this._onVictoryHome);
     }
 
     isHowToPlayOpen() {
@@ -207,6 +219,7 @@
       const isActive = stateName === STATES.ACTIVE;
       const isPaused = stateName === STATES.PAUSED;
       const isComplete = stateName === STATES.LEVEL_COMPLETE;
+      const isVictory = stateName === STATES.GRAND_VICTORY;
 
       this._els.screenTitle.hidden = !isTitle;
       this._els.screenLevelSelect.hidden = !isLevelSelect;
@@ -214,6 +227,7 @@
       this._els.levelGuide.hidden = !isActive;
       this._els.screenPause.hidden = !isPaused;
       this._els.screenLevelComplete.hidden = !isComplete;
+      this._els.screenGrandVictory.hidden = !isVictory;
 
       if (!isTitle) {
         this.setHowToPlayOpen(false);
@@ -290,6 +304,11 @@
       this._els.completeTime.textContent = String(time);
       this._els.completeBridges.textContent = String(bridges);
       this._els.btnNextLevel.textContent = String(nextLabel);
+    }
+
+    setGrandVictoryStats({ chambers = '5 / 5', time = '00:00' } = {}) {
+      this._els.victoryChambers.textContent = String(chambers);
+      this._els.victoryTime.textContent = String(time);
     }
   }
 

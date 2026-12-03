@@ -20,6 +20,7 @@
       ACTIVE: 'ACTIVE',
       PAUSED: 'PAUSED',
       LEVEL_COMPLETE: 'LEVEL_COMPLETE',
+      GRAND_VICTORY: 'GRAND_VICTORY',
     }),
     THEME: Object.freeze({
       pitAbyss: '#060c12',
