@@ -144,8 +144,8 @@
     const blocks = [
       makeBlock({ id: 'l2-pos-w1', deckId: 'west', x: 278, y: 184, polarity: POLARITY.POSITIVE }),
       makeBlock({ id: 'l2-neg-w2', deckId: 'west', x: 278, y: 558, polarity: POLARITY.NEGATIVE }),
-      makeBlock({ id: 'l2-neg-c1', deckId: 'center', x: 640, y: 266, polarity: POLARITY.NEGATIVE }),
-      makeBlock({ id: 'l2-pos-c2', deckId: 'center', x: 640, y: 476, polarity: POLARITY.POSITIVE }),
+      makeBlock({ id: 'l2-neg-c1', deckId: 'center', x: 640, y: 292, polarity: POLARITY.NEGATIVE }),
+      makeBlock({ id: 'l2-pos-c2', deckId: 'center', x: 640, y: 452, polarity: POLARITY.POSITIVE }),
       makeBlock({ id: 'l2-pos-e1', deckId: 'east', x: 1002, y: 240, polarity: POLARITY.POSITIVE }),
       makeBlock({ id: 'l2-neg-e2', deckId: 'east', x: 1002, y: 502, polarity: POLARITY.NEGATIVE }),
     ];
@@ -179,7 +179,7 @@
           width: 1108,
           height: 112,
           dirX: -1,
-          dirY: 0.35,
+          dirY: -0.35,
         },
         {
           id: 'zone-lower',
@@ -189,7 +189,7 @@
           width: 1108,
           height: 112,
           dirX: 1,
-          dirY: -0.35,
+          dirY: 0.35,
         },
         {
           id: 'zone-mid',

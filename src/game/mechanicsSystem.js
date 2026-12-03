@@ -40,6 +40,7 @@
       this._initResonance(this.arena);
       this.torqueSystem.reset(this.arena.torqueConfig || null);
       this.rotatingSystem.reset(this.arena.rotatingConfig || null);
+      this.arena.rotatingHazards = this.rotatingSystem.rotors;
       this._dragOffset = { x: 0, y: 0 };
       this._lastPointer = { x: this.arena.theodolite.x, y: this.arena.theodolite.y };
     }
@@ -49,6 +50,7 @@
       this.bridgeSystem.reset();
       this.torqueSystem.reset(this.arena.torqueConfig || null);
       this.rotatingSystem.reset(this.arena.rotatingConfig || null);
+      this.arena.rotatingHazards = this.rotatingSystem.rotors;
       this._initResonance(this.arena);
       this._dragOffset.x = 0;
       this._dragOffset.y = 0;

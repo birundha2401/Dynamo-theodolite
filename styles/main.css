@@ -104,6 +104,7 @@ body {
 
 .screen-pause,
 .screen-complete,
+.screen-gameover,
 .screen-victory {
   background: rgba(6, 12, 18, 0.72);
   backdrop-filter: blur(4px);
