@@ -95,6 +95,8 @@
       this._onPause = () => this._handlers.onPause();
       this._onResume = () => this._handlers.onResume();
       this._onQuit = () => this._handlers.onQuit();
+      this._onNextLevel = () => this._handlers.onNextLevel();
+      this._onCompleteHome = () => this._handlers.onHome();
 
       this._bind();
     }
@@ -109,6 +111,8 @@
       this._els.btnPause.addEventListener('click', this._onPause);
       this._els.btnResume.addEventListener('click', this._onResume);
       this._els.btnQuit.addEventListener('click', this._onQuit);
+      this._els.btnNextLevel.addEventListener('click', this._onNextLevel);
+      this._els.btnCompleteHome.addEventListener('click', this._onCompleteHome);
     }
 
     destroy() {
@@ -121,6 +125,8 @@
       this._els.btnPause.removeEventListener('click', this._onPause);
       this._els.btnResume.removeEventListener('click', this._onResume);
       this._els.btnQuit.removeEventListener('click', this._onQuit);
+      this._els.btnNextLevel.removeEventListener('click', this._onNextLevel);
+      this._els.btnCompleteHome.removeEventListener('click', this._onCompleteHome);
     }
 
     isHowToPlayOpen() {
@@ -200,11 +206,14 @@
       const isLevelSelect = stateName === STATES.LEVEL_SELECT;
       const isActive = stateName === STATES.ACTIVE;
       const isPaused = stateName === STATES.PAUSED;
+      const isComplete = stateName === STATES.LEVEL_COMPLETE;
 
       this._els.screenTitle.hidden = !isTitle;
       this._els.screenLevelSelect.hidden = !isLevelSelect;
       this._els.hudBar.hidden = !isActive;
+      this._els.levelGuide.hidden = !isActive;
       this._els.screenPause.hidden = !isPaused;
+      this._els.screenLevelComplete.hidden = !isComplete;
 
       if (!isTitle) {
         this.setHowToPlayOpen(false);
@@ -213,18 +222,35 @@
 
     setHudReadouts({
       chamber = '--',
+      time = '00:00',
       bridges = '0 / 2',
-      output = '000000',
+      progressPct = 0,
       linkLabel = 'STANDBY',
       linkTone = 'idle',
     } = {}) {
       this._els.hudChamber.textContent = String(chamber);
+      this._els.hudTime.textContent = String(time);
       this._els.hudBridges.textContent = String(bridges);
-      this._els.hudOutput.textContent = String(output);
+      this._els.hudProgressFill.style.width = `${Math.max(0, Math.min(100, progressPct))}%`;
 
       const statusEl = this._els.hudLinkStatus;
       statusEl.textContent = String(linkLabel);
       statusEl.className = `hud-status is-${linkTone}`;
+    }
+
+    setGuideText(text) {
+      if (!text) {
+        this._els.levelGuide.hidden = true;
+        return;
+      }
+      this._els.levelGuide.hidden = false;
+      this._els.levelGuideText.textContent = String(text);
+    }
+
+    setLevelCompleteStats({ kicker = 'CHAMBER 01 // CALIBRATION', time = '00:00', bridges = '2 / 2' } = {}) {
+      this._els.completeKicker.textContent = String(kicker);
+      this._els.completeTime.textContent = String(time);
+      this._els.completeBridges.textContent = String(bridges);
     }
   }
 

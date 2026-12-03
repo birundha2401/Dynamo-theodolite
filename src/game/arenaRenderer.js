@@ -353,6 +353,16 @@
       const color = blk.polarity > 0 ? 'rgba(57, 213, 244, 0.72)' : 'rgba(236, 193, 109, 0.72)';
 
       ctx.save();
+      // Subtle horizontal optical sightline across the chasm from the held block
+      const targetX = blk.deckId === 'left' ? 1160 : 120;
+      ctx.strokeStyle = blk.polarity > 0 ? 'rgba(57, 213, 244, 0.16)' : 'rgba(236, 193, 109, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 8]);
+      ctx.beginPath();
+      ctx.moveTo(blk.x, blk.y);
+      ctx.lineTo(targetX, blk.y);
+      ctx.stroke();
+
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 5]);

@@ -19,6 +19,7 @@
       LEVEL_SELECT: 'LEVEL_SELECT',
       ACTIVE: 'ACTIVE',
       PAUSED: 'PAUSED',
+      LEVEL_COMPLETE: 'LEVEL_COMPLETE',
     }),
     THEME: Object.freeze({
       pitAbyss: '#060c12',

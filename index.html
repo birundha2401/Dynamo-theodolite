@@ -262,12 +262,15 @@
                   <span id="hud-chamber" class="hud-value">--</span>
                 </div>
                 <div class="hud-cell">
-                  <span class="hud-label">BRIDGES</span>
-                  <span id="hud-bridges" class="hud-value">0 / 2</span>
+                  <span class="hud-label">TIME</span>
+                  <span id="hud-time" class="hud-value">00:00</span>
                 </div>
-                <div class="hud-cell">
-                  <span class="hud-label">OUTPUT</span>
-                  <span id="hud-output" class="hud-value">000000</span>
+                <div class="hud-cell hud-cell-progress">
+                  <span class="hud-label">PROGRESS</span>
+                  <span id="hud-bridges" class="hud-value">0 / 2</span>
+                  <span class="hud-progress-track" aria-hidden="true">
+                    <span id="hud-progress-fill" class="hud-progress-fill"></span>
+                  </span>
                 </div>
                 <div class="hud-cell">
                   <span class="hud-label">LINK</span>
@@ -283,6 +286,17 @@
                 PAUSE
               </button>
             </header>
+
+            <!-- Guided Level 1 Instruction Banner -->
+            <div
+              id="level-guide"
+              class="level-guide"
+              aria-live="polite"
+              hidden
+            >
+              <span class="guide-badge">GUIDE</span>
+              <span id="level-guide-text" class="guide-text"></span>
+            </div>
 
             <!-- Pause Screen -->
             <section
@@ -308,6 +322,56 @@
                     type="button"
                   >
                     RETURN TO TITLE
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Level Complete Screen -->
+            <section
+              id="screen-level-complete"
+              class="screen screen-complete"
+              aria-label="Level complete"
+              hidden
+            >
+              <div class="arcade-panel complete-panel">
+                <span class="corner-bracket corner-tl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-tr" aria-hidden="true"></span>
+                <span class="corner-bracket corner-bl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-br" aria-hidden="true"></span>
+
+                <p id="complete-kicker" class="panel-kicker">CHAMBER 01 // CALIBRATION</p>
+                <h2 class="complete-title">LEVEL COMPLETE</h2>
+                <div class="title-divider" aria-hidden="true"></div>
+                <p class="complete-subtitle">
+                  Laser bridges stabilized across the turbine chasm.
+                </p>
+
+                <div class="complete-stats">
+                  <div class="complete-stat">
+                    <span class="complete-stat-label">TIME</span>
+                    <span id="complete-time" class="complete-stat-value">00:00</span>
+                  </div>
+                  <div class="complete-stat">
+                    <span class="complete-stat-label">BRIDGES</span>
+                    <span id="complete-bridges" class="complete-stat-value">2 / 2</span>
+                  </div>
+                </div>
+
+                <div class="complete-actions">
+                  <button
+                    id="btn-next-level"
+                    class="arcade-btn arcade-btn-primary arcade-btn-hero"
+                    type="button"
+                  >
+                    NEXT LEVEL
+                  </button>
+                  <button
+                    id="btn-complete-home"
+                    class="arcade-btn arcade-btn-secondary"
+                    type="button"
+                  >
+                    HOME
                   </button>
                 </div>
               </div>

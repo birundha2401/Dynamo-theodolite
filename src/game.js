@@ -3,6 +3,15 @@
 
   const Dynamo = (global.Dynamo = global.Dynamo || {});
 
+  const STABILIZE_HOLD_SECONDS = 0.35;
+
+  function formatDuration(seconds) {
+    const whole = Math.max(0, Math.floor(seconds));
+    const mins = Math.floor(whole / 60);
+    const secs = whole % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
   /**
    * Top-level application coordinator assembling rendering, input,
    * state management, loop lifecycle, and UI synchronization.
@@ -32,9 +41,12 @@
       );
       this.progression = new Dynamo.ProgressionManager();
       this.activeLevelId = 1;
+      this.levelTimer = 0;
+      this._stabilizeTimer = 0;
       this.mechanics = new Dynamo.MechanicsSystem(null, { eventBus: this.events });
       this.arenaRenderer = new Dynamo.ArenaRenderer(C.THEME);
       this._lastHudSignature = '';
+      this._lastGuideText = '';
       this._linkBannerTimer = 0;
       this.stateManager = new Dynamo.StateManager(this.events);
       this.ui = new Dynamo.UIController(dom.ui, {
@@ -45,6 +57,7 @@
         onPause: () => this.stateManager.transition(C.STATES.PAUSED),
         onResume: () => this.stateManager.transition(C.STATES.ACTIVE),
         onQuit: () => this.stateManager.transition(C.STATES.TITLE),
+        onNextLevel: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
       });
 
       this._registerStates();
@@ -109,30 +122,52 @@
             const requestedId = (params && params.levelId) || this.activeLevelId || 1;
             this.activeLevelId = this.progression.isUnlocked(requestedId) ? requestedId : 1;
             this.mechanics.reset();
+            this.levelTimer = 0;
+            this._stabilizeTimer = 0;
             this._lastHudSignature = '';
+            this._lastGuideText = '';
             this._linkBannerTimer = 0;
           }
           this._syncActiveHud();
+          this._syncLevelGuide();
         },
         exit: () => {
           this.mechanics.releaseGrab();
         },
         update: (dt) => {
+          if (this.input.wasKeyPressed('Escape') || this.input.wasKeyPressed('KeyP')) {
+            this.stateManager.transition(STATES.PAUSED);
+            return;
+          }
+
           this.backdrop.update(dt);
+          this.levelTimer += dt;
+
           if (this._linkBannerTimer > 0) {
             this._linkBannerTimer = Math.max(0, this._linkBannerTimer - dt);
           }
+
           this.mechanics.update(dt, this.input);
-          if (
-            this.mechanics.arena.bridgeSummary &&
-            this.mechanics.arena.bridgeSummary.justCompleted
-          ) {
+
+          const arena = this.mechanics.arena;
+          const summary = arena.bridgeSummary;
+          if (summary && summary.justCompleted) {
             this._linkBannerTimer = 1.4;
           }
-          this._syncActiveHud();
-          if (this.input.wasKeyPressed('Escape') || this.input.wasKeyPressed('KeyP')) {
-            this.stateManager.transition(STATES.PAUSED);
+
+          const targetCount = arena.targetBridges || 2;
+          if (arena.bridges.length >= targetCount) {
+            this._stabilizeTimer += dt;
+            if (this._stabilizeTimer >= STABILIZE_HOLD_SECONDS) {
+              this.stateManager.transition(STATES.LEVEL_COMPLETE);
+              return;
+            }
+          } else {
+            this._stabilizeTimer = 0;
           }
+
+          this._syncActiveHud();
+          this._syncLevelGuide();
         },
         render: (ctx) => {
           this.backdrop.render(ctx);
@@ -146,6 +181,28 @@
             this.stateManager.transition(STATES.ACTIVE);
           }
         },
+        render: (ctx) => {
+          this.backdrop.render(ctx);
+          this.arenaRenderer.render(ctx, this.mechanics.arena);
+        },
+      });
+
+      this.stateManager.register(STATES.LEVEL_COMPLETE, {
+        enter: () => {
+          this.mechanics.releaseGrab();
+          this.progression.markCompleted(this.activeLevelId);
+          const level = this.progression.getLevel(this.activeLevelId);
+          const activeCount = this.mechanics.arena.bridges.length;
+          const targetCount = this.mechanics.arena.targetBridges || 2;
+
+          this.ui.setLevelCompleteStats({
+            kicker: level ? `CHAMBER ${level.code} // ${level.name}` : 'CHAMBER 01 // CALIBRATION',
+            time: formatDuration(this.levelTimer),
+            bridges: `${activeCount} / ${targetCount}`,
+          });
+        },
+        // Gameplay, timer, and all movement remain paused until player clicks NEXT LEVEL or HOME
+        update: () => {},
         render: (ctx) => {
           this.backdrop.render(ctx);
           this.arenaRenderer.render(ctx, this.mechanics.arena);
@@ -178,10 +235,11 @@
       const summary = arena.bridgeSummary;
 
       const chamber = level ? `${level.code} · ${level.name}` : '--';
+      const time = formatDuration(this.levelTimer);
       const activeCount = arena.bridges.length;
       const targetCount = arena.targetBridges || 2;
       const bridges = `${activeCount} / ${targetCount}`;
-      const output = String(activeCount * 250).padStart(6, '0');
+      const progressPct = (activeCount / targetCount) * 100;
 
       let linkLabel = summary ? summary.label : 'STANDBY';
       let linkTone = summary ? summary.status : 'idle';
@@ -189,15 +247,61 @@
       if (summary && summary.status === 'failed') {
         linkTone =
           summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY ? 'failed' : 'warn';
-      } else if (this._linkBannerTimer > 0 && activeCount > 0 && activeCount < targetCount) {
+      } else if (activeCount >= targetCount) {
+        linkLabel = 'STABILIZING';
+        linkTone = 'complete';
+      } else if (this._linkBannerTimer > 0 && activeCount > 0) {
         linkLabel = 'BRIDGE LOCKED';
         linkTone = 'connected';
       }
 
-      const sig = `${chamber}|${bridges}|${output}|${linkLabel}|${linkTone}`;
+      const sig = `${chamber}|${time}|${bridges}|${linkLabel}|${linkTone}`;
       if (sig !== this._lastHudSignature) {
         this._lastHudSignature = sig;
-        this.ui.setHudReadouts({ chamber, bridges, output, linkLabel, linkTone });
+        this.ui.setHudReadouts({
+          chamber,
+          time,
+          bridges,
+          progressPct,
+          linkLabel,
+          linkTone,
+        });
+      }
+    }
+
+    _syncLevelGuide() {
+      if (this.activeLevelId !== 1) {
+        this.ui.setGuideText('');
+        return;
+      }
+
+      const arena = this.mechanics.arena;
+      const summary = arena.bridgeSummary;
+      const activeCount = arena.bridges.length;
+      const targetCount = arena.targetBridges || 2;
+      let text = '';
+
+      if (activeCount >= targetCount) {
+        text = '2 / 2 laser bridges aligned — stabilizing chamber...';
+      } else if (summary && summary.status === 'failed') {
+        if (summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY) {
+          text = 'Same-polarity pairs (+/+ or -/-) repel! Pair cyan (+) with brass (-).';
+        } else if (summary.reason === Dynamo.BRIDGE_FAILURE.BLOCKED) {
+          text = 'Center coil blocks the beam — align blocks above or below the center pier.';
+        } else {
+          text = 'Almost straight — nudge the block until both opposite poles line up cleanly.';
+        }
+      } else if (activeCount === 1) {
+        text = '1 / 2 bridge locked! Align the second + and - pair across the chasm.';
+      } else if (arena.theodolite.selectedBlockId) {
+        text = 'Line up opposite poles (+ and -) straight across the chasm to lock a laser bridge.';
+      } else {
+        text = 'Drag any block (or press SPACE + WASD/ARROWS) to align + straight across from -.';
+      }
+
+      if (text !== this._lastGuideText) {
+        this._lastGuideText = text;
+        this.ui.setGuideText(text);
       }
     }
 
@@ -226,4 +330,3 @@
 
   Dynamo.GameApp = GameApp;
 })(window);
-
