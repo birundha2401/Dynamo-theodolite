@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>G1720 : Dynamo Theodolite</title>
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <main class="app-shell" aria-label="G1720 : Dynamo Theodolite">
+      <div id="stage-container" class="stage-container">
+        <div id="canvas-stage" class="canvas-stage">
+          <canvas
+            id="game-canvas"
+            class="game-canvas"
+            aria-label="Dynamo Theodolite turbine pit viewport"
+          ></canvas>
+
+          <div class="ui-layer" data-screen="TITLE">
+            <!-- Title Screen -->
+            <section
+              id="screen-title"
+              class="screen screen-title"
+              aria-label="Title screen"
+            >
+              <div class="arcade-panel title-panel">
+                <p class="panel-kicker">HYDROELECTRIC TURBINE PIT // G1720</p>
+                <h1 class="game-title">DYNAMO THEODOLITE</h1>
+                <p class="game-subtitle">
+                  Precision optical alignment beneath the generator shaft.
+                </p>
+                <div class="title-actions">
+                  <button
+                    id="btn-start"
+                    class="arcade-btn arcade-btn-primary"
+                    type="button"
+                  >
+                    INITIALIZE PIT
+                  </button>
+                </div>
+                <p class="input-hint">PRESS ENTER OR CLICK TO CONTINUE</p>
+              </div>
+            </section>
+
+            <!-- Active Screen HUD -->
+            <header
+              id="hud-bar"
+              class="hud-bar"
+              aria-label="Game status bar"
+              hidden
+            >
+              <div class="hud-readouts">
+                <div class="hud-cell">
+                  <span class="hud-label">CHAMBER</span>
+                  <span id="hud-chamber" class="hud-value">--</span>
+                </div>
+                <div class="hud-cell">
+                  <span class="hud-label">OUTPUT</span>
+                  <span id="hud-output" class="hud-value">000000</span>
+                </div>
+              </div>
+              <button
+                id="btn-pause"
+                class="arcade-btn arcade-btn-compact"
+                type="button"
+                aria-label="Pause"
+              >
+                PAUSE
+              </button>
+            </header>
+
+            <!-- Pause Screen -->
+            <section
+              id="screen-pause"
+              class="screen screen-pause"
+              aria-label="Pause menu"
+              hidden
+            >
+              <div class="arcade-panel pause-panel">
+                <p class="panel-kicker">TURBINE PIT STANDBY</p>
+                <h2 class="pause-title">PAUSED</h2>
+                <div class="pause-actions">
+                  <button
+                    id="btn-resume"
+                    class="arcade-btn arcade-btn-primary"
+                    type="button"
+                  >
+                    RESUME
+                  </button>
+                  <button
+                    id="btn-quit"
+                    class="arcade-btn arcade-btn-secondary"
+                    type="button"
+                  >
+                    RETURN TO TITLE
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Core Engine -->
+    <script defer src="src/core/config.js"></script>
+    <script defer src="src/core/eventBus.js"></script>
+    <script defer src="src/core/stateManager.js"></script>
+    <script defer src="src/core/input.js"></script>
+    <script defer src="src/core/gameLoop.js"></script>
+
+    <!-- Rendering & Theme -->
+    <script defer src="src/render/viewport.js"></script>
+    <script defer src="src/render/primitives.js"></script>
+    <script defer src="src/render/turbinePitBackdrop.js"></script>
+
+    <!-- UI & Bootstrap -->
+    <script defer src="src/ui/uiController.js"></script>
+    <script defer src="src/game.js"></script>
+    <script defer src="src/main.js"></script>
+  </body>
+</html>
+

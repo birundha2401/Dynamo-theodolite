@@ -1,0 +1,132 @@
+(function (global) {
+  'use strict';
+
+  const Dynamo = (global.Dynamo = global.Dynamo || {});
+
+  /**
+   * Top-level application coordinator assembling rendering, input,
+   * state management, loop lifecycle, and UI synchronization.
+   */
+  class GameApp {
+    constructor(dom) {
+      const C = Dynamo.CONFIG;
+
+      this.events = new Dynamo.EventBus();
+      this.viewport = new Dynamo.Viewport(
+        dom.canvas,
+        dom.stageContainer,
+        dom.canvasStage,
+        C.LOGICAL_WIDTH,
+        C.LOGICAL_HEIGHT,
+        C.MAX_DPR
+      );
+      this.input = new Dynamo.InputManager(
+        dom.canvas,
+        C.LOGICAL_WIDTH,
+        C.LOGICAL_HEIGHT
+      );
+      this.backdrop = new Dynamo.TurbinePitBackdrop(
+        C.LOGICAL_WIDTH,
+        C.LOGICAL_HEIGHT,
+        C.THEME
+      );
+      this.stateManager = new Dynamo.StateManager(this.events);
+      this.ui = new Dynamo.UIController(dom.ui, {
+        onStart: () => this.stateManager.transition(C.STATES.ACTIVE),
+        onPause: () => this.stateManager.transition(C.STATES.PAUSED),
+        onResume: () => this.stateManager.transition(C.STATES.ACTIVE),
+        onQuit: () => this.stateManager.transition(C.STATES.TITLE),
+      });
+
+      this._registerStates();
+      this._bindEvents();
+
+      this.loop = new Dynamo.GameLoop({
+        update: (dt, elapsed) => this._update(dt, elapsed),
+        render: () => this._render(),
+        maxDt: C.MAX_DT_SECONDS,
+      });
+    }
+
+    _registerStates() {
+      const { STATES } = Dynamo.CONFIG;
+
+      this.stateManager.register(STATES.TITLE, {
+        update: (dt) => {
+          this.backdrop.update(dt);
+          if (this.input.wasKeyPressed('Enter') || this.input.wasKeyPressed('Space')) {
+            this.stateManager.transition(STATES.ACTIVE);
+          }
+        },
+        render: (ctx) => {
+          this.backdrop.render(ctx);
+        },
+      });
+
+      this.stateManager.register(STATES.ACTIVE, {
+        enter: () => {
+          this.ui.setHudReadouts({ chamber: '--', output: '000000' });
+        },
+        update: (dt) => {
+          this.backdrop.update(dt);
+          if (this.input.wasKeyPressed('Escape') || this.input.wasKeyPressed('KeyP')) {
+            this.stateManager.transition(STATES.PAUSED);
+          }
+        },
+        render: (ctx) => {
+          this.backdrop.render(ctx);
+        },
+      });
+
+      this.stateManager.register(STATES.PAUSED, {
+        update: () => {
+          if (this.input.wasKeyPressed('Escape') || this.input.wasKeyPressed('KeyP')) {
+            this.stateManager.transition(STATES.ACTIVE);
+          }
+        },
+        render: (ctx) => {
+          this.backdrop.render(ctx);
+        },
+      });
+    }
+
+    _bindEvents() {
+      this._unsubState = this.events.on('state:change', ({ to }) => {
+        this.ui.syncState(to);
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+      });
+    }
+
+    start() {
+      this.stateManager.transition(Dynamo.CONFIG.STATES.TITLE);
+      this.loop.start();
+    }
+
+    destroy() {
+      this.loop.stop();
+      if (this._unsubState) {
+        this._unsubState();
+      }
+      this.ui.destroy();
+      this.input.destroy();
+      this.viewport.destroy();
+      this.events.clear();
+    }
+
+    _update(dt, elapsed) {
+      this.stateManager.update(dt, elapsed, this);
+      this.input.endFrame();
+    }
+
+    _render() {
+      const ctx = this.viewport.getContext();
+      this.viewport.beginFrame();
+      this.stateManager.render(ctx, this);
+    }
+  }
+
+  Dynamo.GameApp = GameApp;
+})(window);
+
