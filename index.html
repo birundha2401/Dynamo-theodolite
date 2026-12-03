@@ -21,24 +21,82 @@
             <section
               id="screen-title"
               class="screen screen-title"
-              aria-label="Title screen"
+              aria-label="Home screen"
             >
-              <div class="arcade-panel title-panel">
-                <p class="panel-kicker">HYDROELECTRIC TURBINE PIT // G1720</p>
+              <div id="home-main-card" class="arcade-panel title-panel">
+                <span class="corner-bracket corner-tl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-tr" aria-hidden="true"></span>
+                <span class="corner-bracket corner-bl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-br" aria-hidden="true"></span>
+
+                <p class="panel-kicker">SECTOR G1720 // TURBINE PIT</p>
                 <h1 class="game-title">DYNAMO THEODOLITE</h1>
+                <div class="title-divider" aria-hidden="true"></div>
                 <p class="game-subtitle">
-                  Precision optical alignment beneath the generator shaft.
+                  Align optical bearings across the flooded turbine shaft, track
+                  surging hydro-nodes, and stabilize the dynamo core.
                 </p>
                 <div class="title-actions">
                   <button
                     id="btn-start"
-                    class="arcade-btn arcade-btn-primary"
+                    class="arcade-btn arcade-btn-primary arcade-btn-hero"
                     type="button"
                   >
-                    INITIALIZE PIT
+                    START GAME
+                  </button>
+                  <button
+                    id="btn-how-to-play"
+                    class="arcade-btn arcade-btn-secondary"
+                    type="button"
+                  >
+                    HOW TO PLAY
                   </button>
                 </div>
-                <p class="input-hint">PRESS ENTER OR CLICK TO CONTINUE</p>
+              </div>
+
+              <div
+                id="home-howto-card"
+                class="arcade-panel howto-panel"
+                aria-label="How to play"
+                hidden
+              >
+                <span class="corner-bracket corner-tl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-tr" aria-hidden="true"></span>
+                <span class="corner-bracket corner-bl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-br" aria-hidden="true"></span>
+
+                <p class="panel-kicker">OPERATOR BRIEFING</p>
+                <h2 class="howto-title">HOW TO PLAY</h2>
+                <div class="title-divider" aria-hidden="true"></div>
+                <ul class="howto-list">
+                  <li class="howto-item">
+                    <span class="howto-key">AIM</span>
+                    <span class="howto-desc">
+                      Move the mouse or use Arrow / WASD keys to sweep the sight.
+                    </span>
+                  </li>
+                  <li class="howto-item">
+                    <span class="howto-key">ENGAGE</span>
+                    <span class="howto-desc">
+                      Left-click or press Space to lock onto active pit relays.
+                    </span>
+                  </li>
+                  <li class="howto-item">
+                    <span class="howto-key">PAUSE</span>
+                    <span class="howto-desc">
+                      Press ESC or P at any time to pause operations.
+                    </span>
+                  </li>
+                </ul>
+                <div class="howto-actions">
+                  <button
+                    id="btn-howto-back"
+                    class="arcade-btn arcade-btn-secondary"
+                    type="button"
+                  >
+                    BACK
+                  </button>
+                </div>
               </div>
             </section>
 

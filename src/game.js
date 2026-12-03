@@ -52,9 +52,25 @@
       const { STATES } = Dynamo.CONFIG;
 
       this.stateManager.register(STATES.TITLE, {
+        enter: () => {
+          this.ui.setHowToPlayOpen(false);
+        },
         update: (dt) => {
           this.backdrop.update(dt);
-          if (this.input.wasKeyPressed('Enter') || this.input.wasKeyPressed('Space')) {
+
+          if (this.ui.isHowToPlayOpen()) {
+            if (this.input.wasKeyPressed('Escape')) {
+              this.ui.setHowToPlayOpen(false);
+            }
+            return;
+          }
+
+          const activeEl = document.activeElement;
+          const buttonFocused = activeEl && activeEl.tagName === 'BUTTON';
+          if (
+            !buttonFocused &&
+            (this.input.wasKeyPressed('Enter') || this.input.wasKeyPressed('Space'))
+          ) {
             this.stateManager.transition(STATES.ACTIVE);
           }
         },
