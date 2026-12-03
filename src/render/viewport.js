@@ -52,6 +52,12 @@
       return { width: this._logicalWidth, height: this._logicalHeight };
     }
 
+    getCssSize() {
+      return this._cssSize
+        ? { width: this._cssSize.width, height: this._cssSize.height }
+        : { width: this._logicalWidth, height: this._logicalHeight };
+    }
+
     resize() {
       const bounds = this._container.getBoundingClientRect();
       const availW = Math.max(1, bounds.width);
@@ -67,6 +73,13 @@
 
       this._stageElement.style.width = `${Math.floor(cssW)}px`;
       this._stageElement.style.height = `${Math.floor(cssH)}px`;
+      if (this._stageElement.style && typeof this._stageElement.style.setProperty === 'function') {
+        this._stageElement.style.setProperty(
+          '--stage-scale',
+          (cssW / this._logicalWidth).toFixed(4)
+        );
+      }
+      this._cssSize = { width: Math.floor(cssW), height: Math.floor(cssH) };
 
       const dpr = Math.min(global.devicePixelRatio || 1, this._maxDpr);
       const pixelW = Math.round(this._logicalWidth * dpr);

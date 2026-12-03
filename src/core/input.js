@@ -35,6 +35,8 @@
         inside: false,
       };
 
+      this._gameplayActive = false;
+
       this._onKeyDown = this._handleKeyDown.bind(this);
       this._onKeyUp = this._handleKeyUp.bind(this);
       this._onMouseMove = this._handleMouseMove.bind(this);
@@ -42,6 +44,7 @@
       this._onMouseUp = this._handleMouseUp.bind(this);
       this._onMouseLeave = this._handleMouseLeave.bind(this);
       this._onBlur = this._handleBlur.bind(this);
+      this._onVisibilityChange = this._handleVisibilityChange.bind(this);
 
       this._attach();
     }
@@ -50,6 +53,9 @@
       global.addEventListener('keydown', this._onKeyDown);
       global.addEventListener('keyup', this._onKeyUp);
       global.addEventListener('blur', this._onBlur);
+      if (global.document && typeof global.document.addEventListener === 'function') {
+        global.document.addEventListener('visibilitychange', this._onVisibilityChange);
+      }
 
       this._canvas.addEventListener('mousemove', this._onMouseMove);
       this._canvas.addEventListener('mousedown', this._onMouseDown);
@@ -61,11 +67,27 @@
       global.removeEventListener('keydown', this._onKeyDown);
       global.removeEventListener('keyup', this._onKeyUp);
       global.removeEventListener('blur', this._onBlur);
+      if (global.document && typeof global.document.removeEventListener === 'function') {
+        if (typeof global.document.removeEventListener === 'function') {
+          global.document.removeEventListener('visibilitychange', this._onVisibilityChange);
+        }
+      }
 
       this._canvas.removeEventListener('mousemove', this._onMouseMove);
       this._canvas.removeEventListener('mousedown', this._onMouseDown);
       global.removeEventListener('mouseup', this._onMouseUp);
       this._canvas.removeEventListener('mouseleave', this._onMouseLeave);
+    }
+
+    setGameplayActive(active) {
+      this._gameplayActive = Boolean(active);
+    }
+
+    clearEdges() {
+      this._keysPressed.clear();
+      this._keysReleased.clear();
+      this._buttonsPressed.clear();
+      this._buttonsReleased.clear();
     }
 
     isKeyDown(code) {
@@ -114,8 +136,13 @@
     }
 
     _handleKeyDown(event) {
-      if (PREVENTED_KEYS.has(event.code)) {
-        event.preventDefault();
+      if (
+        PREVENTED_KEYS.has(event.code) ||
+        (this._gameplayActive && event.code === 'Tab')
+      ) {
+        if (typeof event.preventDefault === 'function') {
+          event.preventDefault();
+        }
       }
       if (event.repeat) return;
       if (!this._keysDown.has(event.code)) {
@@ -151,6 +178,12 @@
 
     _handleMouseLeave() {
       this._pointer.inside = false;
+    }
+
+    _handleVisibilityChange() {
+      if (global.document && global.document.hidden) {
+        this._handleBlur();
+      }
     }
 
     _handleBlur() {

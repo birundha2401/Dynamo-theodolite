@@ -72,11 +72,13 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
 .ui-layer {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
@@ -87,7 +89,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(12px, 3vw, 32px);
+  padding: min(20px, 2.5vh) min(24px, 2.2vw);
+  overflow: hidden;
   pointer-events: auto;
 }
 
@@ -110,7 +113,8 @@ body {
 .arcade-panel {
   position: relative;
   width: min(520px, 92%);
-  padding: clamp(24px, 3.6vw, 40px) clamp(22px, 3.6vw, 40px);
+  max-height: 100%;
+  padding: clamp(16px, min(2.6vw, 4vh), 38px) clamp(18px, min(3vw, 4.4vh), 40px);
   text-align: center;
   background: linear-gradient(180deg, rgba(14, 27, 38, 0.9) 0%, rgba(8, 17, 26, 0.94) 100%);
   border: 1px solid rgba(71, 108, 140, 0.72);
@@ -129,8 +133,8 @@ body {
 }
 
 .howto-panel {
-  width: min(880px, 95%);
-  padding: clamp(14px, 2.2vw, 24px) clamp(16px, 2.5vw, 28px);
+  width: min(880px, 94%);
+  padding: clamp(10px, min(1.8vw, 2.6vh), 22px) clamp(14px, min(2.2vw, 3.2vh), 26px);
 }
 
 /* Optical Theodolite Corner Brackets */
@@ -636,7 +640,8 @@ body {
 /* Level Selection Screen */
 .levels-panel {
   width: min(1080px, 95%);
-  padding: clamp(14px, 2.1vw, 24px) clamp(14px, 2.2vw, 26px);
+  max-height: 100%;
+  padding: clamp(10px, min(1.8vw, 2.6vh), 22px) clamp(12px, min(2vw, 3vh), 24px);
 }
 
 .levels-header {
@@ -649,17 +654,17 @@ body {
 
 .levels-title {
   margin: 0;
-  font-size: clamp(20px, 2.6vw, 28px);
+  font-size: clamp(18px, min(2.4vw, 3.8vh), 28px);
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--text-primary);
 }
 
 .level-grid {
-  margin-top: clamp(12px, 1.8vw, 20px);
+  margin-top: clamp(8px, min(1.4vw, 2.2vh), 18px);
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(8px, 1.15vw, 14px);
+  gap: clamp(6px, min(1vw, 1.6vh), 14px);
 }
 
 .level-card {
@@ -669,7 +674,8 @@ body {
   flex-direction: column;
   align-items: stretch;
   text-align: left;
-  padding: clamp(10px, 1.25vw, 14px);
+  min-width: 0;
+  padding: clamp(7px, min(1.1vw, 1.7vh), 14px);
   border-radius: 4px;
   border: 1px solid rgba(71, 108, 140, 0.58);
   border-top: 3px solid var(--card-accent, var(--hydro-glow));
@@ -876,11 +882,11 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  padding: 8px 18px 10px;
+  padding: clamp(6px, 1vh, 10px) clamp(12px, 1.4vw, 18px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: clamp(8px, 1vw, 12px);
   pointer-events: none;
   background: linear-gradient(180deg, rgba(6, 12, 18, 0.92) 0%, rgba(6, 12, 18, 0.58) 72%, rgba(6, 12, 18, 0) 100%);
 }
@@ -894,8 +900,9 @@ body {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: clamp(10px, 1.3vw, 18px);
+  gap: clamp(8px, min(1.1vw, 1.8vh), 16px);
   min-width: 0;
+  overflow: hidden;
 }
 
 .hud-cell {
@@ -1051,7 +1058,8 @@ body {
 .gameover-panel,
 .victory-panel {
   width: min(460px, 90%);
-  padding: clamp(20px, 3vw, 34px) clamp(20px, 3.2vw, 36px);
+  max-height: 100%;
+  padding: clamp(14px, min(2.4vw, 3.6vh), 32px) clamp(16px, min(2.8vw, 4vh), 36px);
 }
 
 .gameover-panel {
@@ -1193,4 +1201,60 @@ body {
 .audio-toggle-btn.is-muted {
   color: var(--text-muted);
   border-color: var(--steel-trim);
+}
+
+/* Compact Desktop Window Safeguards */
+@media (max-height: 640px), (max-width: 1080px) {
+  .app-shell {
+    padding: 6px;
+  }
+
+  .title-actions {
+    margin-top: 16px;
+    gap: 8px;
+  }
+
+  .arcade-btn-primary {
+    padding: 10px 22px;
+  }
+
+  .arcade-btn-secondary {
+    padding: 9px 18px;
+  }
+
+  .howto-illus {
+    display: none;
+  }
+
+  .level-emblem {
+    margin: 5px 0;
+  }
+
+  .level-desc {
+    font-size: 9.5px;
+    line-height: 1.3;
+  }
+
+  .complete-actions {
+    margin-top: 14px;
+    gap: 8px;
+  }
+
+  .hud-progress-track {
+    width: 40px;
+  }
+
+  .hud-value {
+    font-size: 11px;
+  }
+
+  .hud-status {
+    font-size: 9px;
+    padding: 2px 5px;
+  }
+
+  .level-guide {
+    max-width: calc(100% - 210px);
+    padding: 4px 10px;
+  }
 }

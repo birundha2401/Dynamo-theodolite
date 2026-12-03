@@ -92,7 +92,12 @@
           this._handlers.onSelectLevel(levelId);
         }
       };
-      this._onPause = () => this._handlers.onPause();
+      this._onPause = () => {
+        if (this._els.btnPause && typeof this._els.btnPause.blur === 'function') {
+          this._els.btnPause.blur();
+        }
+        this._handlers.onPause();
+      };
       this._onResume = () => this._handlers.onResume();
       this._onQuit = () => this._handlers.onQuit();
       this._onNextLevel = () => this._handlers.onNextLevel();
@@ -104,6 +109,9 @@
       this._onVictoryLevels = () => this._handlers.onOpenLevelSelect();
       this._onVictoryHome = () => this._handlers.onHome();
       this._onAudioToggle = () => {
+        if (this._els.btnAudioToggle && typeof this._els.btnAudioToggle.blur === 'function') {
+          this._els.btnAudioToggle.blur();
+        }
         if (this._handlers.onToggleAudio) {
           this._handlers.onToggleAudio();
         }

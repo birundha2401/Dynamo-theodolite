@@ -54,16 +54,61 @@
       this._unsubs = [];
       this.stateManager = new Dynamo.StateManager(this.events);
       this.ui = new Dynamo.UIController(dom.ui, {
-        onStart: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
-        onStartLevelOne: () => this.startLevel(1),
-        onHome: () => this.stateManager.transition(C.STATES.TITLE),
-        onOpenLevelSelect: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
-        onSelectLevel: (levelId) => this.startLevel(levelId),
-        onPause: () => this.stateManager.transition(C.STATES.PAUSED),
-        onResume: () => this.stateManager.transition(C.STATES.ACTIVE),
-        onQuit: () => this.stateManager.transition(C.STATES.TITLE),
-        onReplayLevel: () => this.startLevel(this.activeLevelId),
+        onStart: () => {
+          if (this.stateManager.getCurrent() === C.STATES.TITLE) {
+            this.stateManager.transition(C.STATES.LEVEL_SELECT);
+          }
+        },
+        onStartLevelOne: () => {
+          if (this.stateManager.getCurrent() === C.STATES.TITLE) {
+            this.startLevel(1);
+          }
+        },
+        onHome: () => {
+          if (this.stateManager.getCurrent() !== C.STATES.TITLE) {
+            this.stateManager.transition(C.STATES.TITLE);
+          }
+        },
+        onOpenLevelSelect: () => {
+          if (this.stateManager.getCurrent() !== C.STATES.LEVEL_SELECT) {
+            this.stateManager.transition(C.STATES.LEVEL_SELECT);
+          }
+        },
+        onSelectLevel: (levelId) => {
+          if (this.stateManager.getCurrent() === C.STATES.LEVEL_SELECT) {
+            this.startLevel(levelId);
+          }
+        },
+        onPause: () => {
+          if (this.stateManager.getCurrent() === C.STATES.ACTIVE) {
+            this.stateManager.transition(C.STATES.PAUSED);
+          }
+        },
+        onResume: () => {
+          if (this.stateManager.getCurrent() === C.STATES.PAUSED) {
+            this.stateManager.transition(C.STATES.ACTIVE);
+          }
+        },
+        onQuit: () => {
+          if (this.stateManager.getCurrent() === C.STATES.PAUSED) {
+            this.stateManager.transition(C.STATES.TITLE);
+          }
+        },
+        onReplayLevel: () => {
+          const cur = this.stateManager.getCurrent();
+          if (
+            cur === C.STATES.LEVEL_COMPLETE ||
+            cur === C.STATES.GAME_OVER ||
+            cur === C.STATES.GRAND_VICTORY ||
+            cur === C.STATES.PAUSED
+          ) {
+            this.startLevel(this.activeLevelId);
+          }
+        },
         onNextLevel: () => {
+          if (this.stateManager.getCurrent() !== C.STATES.LEVEL_COMPLETE) {
+            return;
+          }
           const nextId = this.activeLevelId + 1;
           if (nextId <= MAX_PLAYABLE_LEVEL && this.progression.isUnlocked(nextId)) {
             this.startLevel(nextId);
@@ -377,6 +422,8 @@
       this._unsubs.push(
         this.events.on('state:change', ({ to }) => {
           this.ui.syncState(to);
+          this.input.clearEdges();
+          this.input.setGameplayActive(to === STATES.ACTIVE);
           if (document.activeElement instanceof HTMLElement) {
             document.activeElement.blur();
           }
