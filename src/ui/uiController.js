@@ -227,6 +227,9 @@
       progressPct = 0,
       seqEnabled = false,
       seqLabel = '1 / 4',
+      windowEnabled = false,
+      windowLabel = '20.0s',
+      windowTone = 'idle',
       linkLabel = 'STANDBY',
       linkTone = 'idle',
       torqueEnabled = false,
@@ -241,6 +244,12 @@
       this._els.hudSeqCell.hidden = !seqEnabled;
       if (seqEnabled) {
         this._els.hudSeqValue.textContent = String(seqLabel);
+      }
+
+      this._els.hudWindowCell.hidden = !windowEnabled;
+      if (windowEnabled) {
+        this._els.hudWindowValue.textContent = String(windowLabel);
+        this._els.hudWindowValue.className = `hud-status is-${windowTone}`;
       }
 
       const statusEl = this._els.hudLinkStatus;

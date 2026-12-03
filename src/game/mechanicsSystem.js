@@ -24,13 +24,22 @@
   class MechanicsSystem {
     constructor(arena, options = {}) {
       this.arena = arena || Dynamo.createCoreArena();
+      this._eventBus = options.eventBus || null;
+      this.rotatingSystem =
+        options.rotatingSystem ||
+        new Dynamo.RotatingTurbineSystem({ eventBus: this._eventBus });
       this.bridgeSystem =
         options.bridgeSystem ||
-        new Dynamo.LaserBridgeSystem({ eventBus: options.eventBus || null });
+      new Dynamo.LaserBridgeSystem({
+        eventBus: this._eventBus,
+        rotatingSystem: this.rotatingSystem,
+      });
       this.torqueSystem =
         options.torqueSystem ||
-        new Dynamo.TorqueHazardSystem({ eventBus: options.eventBus || null });
+      new Dynamo.TorqueHazardSystem({ eventBus: this._eventBus });
+      this._initResonance(this.arena);
       this.torqueSystem.reset(this.arena.torqueConfig || null);
+      this.rotatingSystem.reset(this.arena.rotatingConfig || null);
       this._dragOffset = { x: 0, y: 0 };
       this._lastPointer = { x: this.arena.theodolite.x, y: this.arena.theodolite.y };
     }
@@ -39,8 +48,24 @@
       this.arena = nextArena || Dynamo.createCoreArena();
       this.bridgeSystem.reset();
       this.torqueSystem.reset(this.arena.torqueConfig || null);
+      this.rotatingSystem.reset(this.arena.rotatingConfig || null);
+      this._initResonance(this.arena);
       this._dragOffset.x = 0;
       this._dragOffset.y = 0;
+    }
+
+    _initResonance(arena) {
+      if (arena.resonanceConfig) {
+        arena.resonanceWindow = {
+          enabled: true,
+          active: false,
+          remaining: arena.resonanceConfig.duration,
+          duration: arena.resonanceConfig.duration,
+          dischargedTimer: 0,
+        };
+      } else {
+        arena.resonanceWindow = null;
+      }
     }
 
     releaseGrab() {
@@ -83,8 +108,10 @@
 
       this._updateUnheldBlockMotion(dt);
       this.torqueSystem.update(dt, this.arena, this);
+      this.rotatingSystem.update(dt, this.arena, this);
       this._resolveAllCollisions();
-      this.bridgeSystem.evaluate(this.arena, dt);
+      const summary = this.bridgeSystem.evaluate(this.arena, dt);
+      this._updateResonanceWindow(dt, summary);
       this._updateCoils(dt);
     }
 
@@ -224,9 +251,10 @@
     _updateTheodoliteMovement(dt, axis, pointer, pointerMoved) {
       const theo = this.arena.theodolite;
 
+      const controlScale = theo.disruptTimer > 0 ? 0.5 : 1;
       if (axis.x !== 0 || axis.y !== 0) {
-        theo.vx += axis.x * THEODOLITE_ACCEL * dt;
-        theo.vy += axis.y * THEODOLITE_ACCEL * dt;
+        theo.vx += axis.x * THEODOLITE_ACCEL * controlScale * dt;
+        theo.vy += axis.y * THEODOLITE_ACCEL * controlScale * dt;
       }
 
       const damping = Math.exp(-THEODOLITE_DAMPING * dt);
@@ -412,6 +440,90 @@
           Collision.resolveCircleVsRect(theo, blk);
         }
         Collision.clampCircleToRect(theo, a.chamberBounds);
+      }
+    }
+
+    _updateResonanceWindow(dt, summary) {
+      const a = this.arena;
+      const rw = a.resonanceWindow;
+      const cfg = a.resonanceConfig;
+      if (!rw || !cfg) return;
+
+      if (rw.dischargedTimer > 0) {
+        rw.dischargedTimer = Math.max(0, rw.dischargedTimer - dt);
+      }
+
+      const count = a.bridges.length;
+      const target = a.targetBridges || 4;
+
+      if (count === 0) {
+        rw.active = false;
+        rw.remaining = cfg.duration;
+        return;
+      }
+
+      if (count >= target) {
+        rw.active = true;
+        return;
+      }
+
+      rw.active = true;
+      if (summary && summary.justCompleted) {
+        rw.remaining = Math.min(cfg.duration, rw.remaining + (cfg.bonusOnBridge || 6));
+      }
+
+      rw.remaining -= dt;
+      if (rw.remaining <= 0) {
+        rw.remaining = cfg.duration;
+        rw.dischargedTimer = 1.25;
+        this._triggerOverpressureDischarge();
+      }
+    }
+
+    _triggerOverpressureDischarge() {
+      const a = this.arena;
+      const theo = a.theodolite;
+      // Knock one active bridge block off-axis so the player must coordinate fast
+      for (const bridge of a.bridges) {
+        const candidate = !bridge.from.anchored
+          ? bridge.from
+          : !bridge.to.anchored
+            ? bridge.to
+            : null;
+        if (!candidate) continue;
+
+        if (theo.selectedBlockId === candidate.id) {
+          this.releaseGrab();
+        }
+        const deck = this._getDeckById(candidate.deckId);
+        if (candidate.railAxis !== 'x') {
+          const midY =
+            candidate.railMin !== null && candidate.railMax !== null
+              ? (candidate.railMin + candidate.railMax) * 0.5
+              : deck
+                ? deck.y + deck.height * 0.5
+                : 377;
+          const dir = candidate.y > midY ? -1 : 1;
+          candidate.y += dir * 32;
+          candidate.vy += dir * 220;
+        } else {
+          const midX =
+            candidate.railMin !== null && candidate.railMax !== null
+              ? (candidate.railMin + candidate.railMax) * 0.5
+              : deck
+                ? deck.x + deck.width * 0.5
+                : 640;
+          const dirX = candidate.x > midX ? -1 : 1;
+          candidate.x += dirX * 32;
+          candidate.vx += dirX * 220;
+        }
+        candidate.disruptTimer = 0.8;
+        this._resolveAllCollisions();
+        this.bridgeSystem.evaluate(a, 0);
+        if (this._eventBus) {
+          this._eventBus.emit('resonance:discharge', { blockId: candidate.id });
+        }
+        break;
       }
     }
 

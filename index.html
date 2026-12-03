@@ -276,6 +276,10 @@
                   <span class="hud-label">SEQ</span>
                   <span id="hud-seq-value" class="hud-value">1 / 4</span>
                 </div>
+                <div id="hud-window-cell" class="hud-cell" hidden>
+                  <span class="hud-label">WINDOW</span>
+                  <span id="hud-window-value" class="hud-status is-idle">20.0s</span>
+                </div>
                 <div class="hud-cell">
                   <span class="hud-label">LINK</span>
                   <span id="hud-link-status" class="hud-status is-idle">STANDBY</span>
@@ -405,6 +409,7 @@
 
     <!-- Core Gameplay Mechanics -->
     <script defer src="src/game/entities.js"></script>
+    <script defer src="src/game/rotatingTurbineSystem.js"></script>
     <script defer src="src/game/laserBridgeSystem.js"></script>
     <script defer src="src/game/torqueHazardSystem.js"></script>
     <script defer src="src/game/mechanicsSystem.js"></script>

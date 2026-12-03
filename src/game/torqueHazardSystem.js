@@ -84,146 +84,162 @@
 
     _beginWarning() {
       const zones = this._config.zones;
-      let candidate = zones[this._zoneCursor % zones.length];
-      if (zones.length > 1 && candidate.id === this._lastZoneId) {
-        this._zoneCursor = (this._zoneCursor + 1) % zones.length;
-        candidate = zones[this._zoneCursor];
+        let candidate;
+
+        if (this._config.unpredictable && zones.length > 1) {
+          const pool = zones.filter((z) => z.id !== this._lastZoneId);
+          candidate = pool[Math.floor(Math.random() * pool.length)];
+        } else {
+          candidate = zones[this._zoneCursor % zones.length];
+          if (zones.length > 1 && candidate.id === this._lastZoneId) {
+            this._zoneCursor = (this._zoneCursor + 1) % zones.length;
+            candidate = zones[this._zoneCursor];
+          }
+          this._zoneCursor = (this._zoneCursor + 1) % zones.length;
+        }
+
+        this._lastZoneId = candidate.id;
+
+        this.activeZone = { ...candidate };
+        this.phase = HAZARD_PHASE.WARNING;
+        this.phaseDuration = this._config.warningDuration ?? 1.85;
+        this.phaseTimer = this.phaseDuration;
+        this._hitBlockIds.clear();
+
+        if (this._eventBus) {
+          this._eventBus.emit('torque:warning', { zone: this.activeZone });
+        }
       }
-      this._zoneCursor = (this._zoneCursor + 1) % zones.length;
-      this._lastZoneId = candidate.id;
 
-      this.activeZone = { ...candidate };
-      this.phase = HAZARD_PHASE.WARNING;
-      this.phaseDuration = this._config.warningDuration ?? 1.85;
-      this.phaseTimer = this.phaseDuration;
-      this._hitBlockIds.clear();
+      _beginSurge(arena, mechanics) {
+        this.phase = HAZARD_PHASE.ACTIVE;
+        this.phaseDuration = this._config.surgeDuration ?? 0.9;
+        this.phaseTimer = this.phaseDuration;
+        this._hitBlockIds.clear();
 
-      if (this._eventBus) {
-        this._eventBus.emit('torque:warning', { zone: this.activeZone });
+        // Immediate backspin impulse on unbridged/held blocks inside the zone
+        this._applySurgePulse(arena, mechanics, 1.0);
+
+        if (this._eventBus) {
+          this._eventBus.emit('torque:surge', { zone: this.activeZone });
+        }
       }
-    }
 
-    _beginSurge(arena, mechanics) {
-      this.phase = HAZARD_PHASE.ACTIVE;
-      this.phaseDuration = this._config.surgeDuration ?? 0.9;
-      this.phaseTimer = this.phaseDuration;
-      this._hitBlockIds.clear();
-
-      // Immediate backspin impulse on unbridged/held blocks inside the zone
-      this._applySurgePulse(arena, mechanics, 1.0);
-
-      if (this._eventBus) {
-        this._eventBus.emit('torque:surge', { zone: this.activeZone });
+      _beginCooldown() {
+        this.phase = HAZARD_PHASE.COOLDOWN;
+        if (
+          this._config.cooldownMin !== undefined &&
+          this._config.cooldownMax !== undefined
+        ) {
+          const span = Math.max(0, this._config.cooldownMax - this._config.cooldownMin);
+          this.phaseDuration = this._config.cooldownMin + Math.random() * span;
+        } else {
+          this.phaseDuration = this._config.cooldownDuration ?? 2.6;
+        }
+        this.phaseTimer = this.phaseDuration;
+        this.activeZone = null;
+        this._hitBlockIds.clear();
       }
-    }
 
-    _beginCooldown() {
-      this.phase = HAZARD_PHASE.COOLDOWN;
-      this.phaseDuration = this._config.cooldownDuration ?? 2.6;
-      this.phaseTimer = this.phaseDuration;
-      this.activeZone = null;
-      this._hitBlockIds.clear();
-    }
+      _applyActiveSurge(dt, arena, mechanics) {
+        if (!this.activeZone) return;
+        const z = this.activeZone;
+        const theo = arena.theodolite;
 
-    _applyActiveSurge(dt, arena, mechanics) {
-      if (!this.activeZone) return;
-      const z = this.activeZone;
-      const theo = arena.theodolite;
+        // Ongoing backspin torque force during the active surge window
+        const pushForce = this._config.surgeForce ?? 440;
+        for (const blk of arena.blocks) {
+          if (blk.anchored || !this._blockInZone(blk, z)) continue;
+          // Stable bridged blocks (when not being moved) resist backspin disruption
+          const isGrabbed = theo.selectedBlockId === blk.id;
+          if (blk.bridged && !isGrabbed) continue;
 
-      // Ongoing backspin torque force during the active surge window
-      const pushForce = this._config.surgeForce ?? 440;
-      for (const blk of arena.blocks) {
-        if (blk.anchored || !this._blockInZone(blk, z)) continue;
-        // Stable bridged blocks (when not being moved) resist backspin disruption
-        const isGrabbed = theo.selectedBlockId === blk.id;
-        if (blk.bridged && !isGrabbed) continue;
+          if (!this._hitBlockIds.has(blk.id)) {
+            this._hitBlockIds.add(blk.id);
+            if (isGrabbed && mechanics) {
+              mechanics.releaseGrab();
+            }
+            const ix = blk.railAxis === 'y' ? 0 : z.dirX * (this._config.initialImpulse ?? 175);
+            const iy = blk.railAxis === 'x' ? 0 : z.dirY * (this._config.initialImpulse ?? 175);
+            blk.vx += ix;
+            blk.vy += iy;
+          }
 
-        if (!this._hitBlockIds.has(blk.id)) {
+          blk.disruptTimer = Math.max(blk.disruptTimer || 0, 0.55);
+          if (blk.railAxis !== 'y') {
+            blk.vx += z.dirX * pushForce * dt;
+            blk.x += blk.vx * dt * 0.45;
+          }
+          if (blk.railAxis !== 'x') {
+            blk.vy += z.dirY * pushForce * dt;
+            blk.y += blk.vy * dt * 0.45;
+          }
+        }
+
+        // Gently shove theodolite if caught inside active torque surge
+        if (this._circleInZone(theo, z)) {
+          theo.disruptTimer = Math.max(theo.disruptTimer || 0, 0.4);
+          theo.vx += z.dirX * pushForce * 0.7 * dt;
+          theo.vy += z.dirY * pushForce * 0.7 * dt;
+        }
+      }
+
+      _applySurgePulse(arena, mechanics, scale) {
+        if (!this.activeZone) return;
+        const z = this.activeZone;
+        const theo = arena.theodolite;
+        const impulse = (this._config.initialImpulse ?? 175) * scale;
+
+        for (const blk of arena.blocks) {
+          if (blk.anchored || !this._blockInZone(blk, z)) continue;
+          const isGrabbed = theo.selectedBlockId === blk.id;
+          if (blk.bridged && !isGrabbed) continue;
+
           this._hitBlockIds.add(blk.id);
           if (isGrabbed && mechanics) {
             mechanics.releaseGrab();
           }
-          const ix = blk.railAxis === 'y' ? 0 : z.dirX * (this._config.initialImpulse ?? 175);
-          const iy = blk.railAxis === 'x' ? 0 : z.dirY * (this._config.initialImpulse ?? 175);
-          blk.vx += ix;
-          blk.vy += iy;
-        }
-
-        blk.disruptTimer = Math.max(blk.disruptTimer || 0, 0.55);
-        if (blk.railAxis !== 'y') {
-          blk.vx += z.dirX * pushForce * dt;
-          blk.x += blk.vx * dt * 0.45;
-        }
-        if (blk.railAxis !== 'x') {
-          blk.vy += z.dirY * pushForce * dt;
-          blk.y += blk.vy * dt * 0.45;
+          blk.disruptTimer = Math.max(blk.disruptTimer || 0, 0.65);
+          if (blk.railAxis !== 'y') blk.vx += z.dirX * impulse;
+          if (blk.railAxis !== 'x') blk.vy += z.dirY * impulse;
         }
       }
 
-      // Gently shove theodolite if caught inside active torque surge
-      if (this._circleInZone(theo, z)) {
-        theo.disruptTimer = Math.max(theo.disruptTimer || 0, 0.4);
-        theo.vx += z.dirX * pushForce * 0.7 * dt;
-        theo.vy += z.dirY * pushForce * 0.7 * dt;
+      _blockInZone(blk, zone) {
+        const halfW = blk.width * 0.5;
+        const halfH = blk.height * 0.5;
+        return (
+          blk.x + halfW > zone.x &&
+          blk.x - halfW < zone.x + zone.width &&
+          blk.y + halfH > zone.y &&
+          blk.y - halfH < zone.y + zone.height
+        );
+      }
+
+      _circleInZone(circle, zone) {
+        const closestX = Math.max(zone.x, Math.min(circle.x, zone.x + zone.width));
+        const closestY = Math.max(zone.y, Math.min(circle.y, zone.y + zone.height));
+        const dx = circle.x - closestX;
+        const dy = circle.y - closestY;
+        return dx * dx + dy * dy <= circle.radius * circle.radius;
+      }
+
+      _snapshot() {
+        if (!this.enabled || !this.activeZone) return null;
+        const progress =
+          this.phaseDuration > 0
+            ? Math.max(0, Math.min(1, 1 - this.phaseTimer / this.phaseDuration))
+            : 0;
+        return {
+          phase: this.phase,
+          zone: this.activeZone,
+          progress,
+          remaining: Math.max(0, this.phaseTimer),
+        };
       }
     }
-
-    _applySurgePulse(arena, mechanics, scale) {
-      if (!this.activeZone) return;
-      const z = this.activeZone;
-      const theo = arena.theodolite;
-      const impulse = (this._config.initialImpulse ?? 175) * scale;
-
-      for (const blk of arena.blocks) {
-        if (blk.anchored || !this._blockInZone(blk, z)) continue;
-        const isGrabbed = theo.selectedBlockId === blk.id;
-        if (blk.bridged && !isGrabbed) continue;
-
-        this._hitBlockIds.add(blk.id);
-        if (isGrabbed && mechanics) {
-          mechanics.releaseGrab();
-        }
-        blk.disruptTimer = Math.max(blk.disruptTimer || 0, 0.65);
-        if (blk.railAxis !== 'y') blk.vx += z.dirX * impulse;
-        if (blk.railAxis !== 'x') blk.vy += z.dirY * impulse;
-      }
-    }
-
-    _blockInZone(blk, zone) {
-      const halfW = blk.width * 0.5;
-      const halfH = blk.height * 0.5;
-      return (
-        blk.x + halfW > zone.x &&
-        blk.x - halfW < zone.x + zone.width &&
-        blk.y + halfH > zone.y &&
-        blk.y - halfH < zone.y + zone.height
-      );
-    }
-
-    _circleInZone(circle, zone) {
-      const closestX = Math.max(zone.x, Math.min(circle.x, zone.x + zone.width));
-      const closestY = Math.max(zone.y, Math.min(circle.y, zone.y + zone.height));
-      const dx = circle.x - closestX;
-      const dy = circle.y - closestY;
-      return dx * dx + dy * dy <= circle.radius * circle.radius;
-    }
-
-    _snapshot() {
-      if (!this.enabled || !this.activeZone) return null;
-      const progress =
-        this.phaseDuration > 0
-          ? Math.max(0, Math.min(1, 1 - this.phaseTimer / this.phaseDuration))
-          : 0;
-      return {
-        phase: this.phase,
-        zone: this.activeZone,
-        progress,
-        remaining: Math.max(0, this.phaseTimer),
-      };
-    }
-  }
 
   Dynamo.HAZARD_PHASE = HAZARD_PHASE;
   Dynamo.TorqueHazardSystem = TorqueHazardSystem;
-})(window);
+  }) (window);
 

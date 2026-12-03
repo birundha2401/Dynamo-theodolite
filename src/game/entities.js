@@ -98,6 +98,10 @@
       activeSequenceStage: null,
       torqueConfig: null,
       torqueHazard: null,
+      rotatingConfig: null,
+      rotatingHazards: [],
+      resonanceConfig: null,
+      resonanceWindow: null,
       bridges: [],
       repulsions: [],
       misalignments: [],
@@ -209,6 +213,10 @@
       activeSequenceStage: null,
       torqueConfig,
       torqueHazard: null,
+      rotatingConfig: null,
+      rotatingHazards: [],
+      resonanceConfig: null,
+      resonanceWindow: null,
       bridges: [],
       repulsions: [],
       misalignments: [],
@@ -396,6 +404,224 @@
       activeSequenceStage: 1,
       torqueConfig,
       torqueHazard: null,
+      rotatingConfig: null,
+      rotatingHazards: [],
+      resonanceConfig: null,
+      resonanceWindow: null,
+      bridges: [],
+      repulsions: [],
+      misalignments: [],
+      occlusions: [],
+      sequenceBlocked: [],
+      bridgeSummary: null,
+      elapsed: 0,
+    };
+  }
+
+  /**
+   * Level 4 - Turbine Chaos: 5-deck interconnected chasm layout, rotating turbine
+   * blade hazards, faster unpredictable backspin torque spikes, and time-sensitive
+   * bridge resonance window requiring 4 coordinated laser bridges.
+   */
+  function createLevel4Arena() {
+    const chamberBounds = { x: 76, y: 90, width: 1128, height: 566 };
+
+    const decks = [
+      { id: 'w-top', label: 'NW INTAKE', x: 90, y: 110, width: 250, height: 204 },
+      { id: 'w-bot', label: 'SW INTAKE', x: 90, y: 440, width: 250, height: 204 },
+      { id: 'hub', label: 'TURBINE HUB', x: 470, y: 136, width: 340, height: 482 },
+      { id: 'e-top', label: 'NE OUTFLOW', x: 940, y: 110, width: 250, height: 204 },
+      { id: 'e-bot', label: 'SE OUTFLOW', x: 940, y: 440, width: 250, height: 204 },
+    ];
+
+    const chasms = [
+      { id: 'chasm-west', x: 340, y: 110, width: 130, height: 534 },
+      { id: 'chasm-east', x: 810, y: 110, width: 130, height: 534 },
+      { id: 'chasm-west-mid', x: 90, y: 314, width: 250, height: 126 },
+      { id: 'chasm-east-mid', x: 940, y: 314, width: 250, height: 126 },
+    ];
+
+    const coils = [
+      { id: 'coil-chaos-hub', x: 640, y: 377, radius: 40, angle: 0.4, energyLevel: 0, isPier: false },
+      { id: 'coil-west-gate', x: 215, y: 377, radius: 34, angle: 1.1, energyLevel: 0, isPier: true },
+      { id: 'coil-east-gate', x: 1065, y: 377, radius: 34, angle: 1.9, energyLevel: 0, isPier: true },
+    ];
+
+    const blocks = [
+      makeBlock({ id: 'l4-wt-pos', deckId: 'w-top', x: 134, y: 182, polarity: POLARITY.POSITIVE }),
+      makeBlock({ id: 'l4-wb-neg', deckId: 'w-bot', x: 224, y: 562, polarity: POLARITY.NEGATIVE }),
+      makeBlock({
+        id: 'l4-hub-nw',
+        deckId: 'hub',
+        x: 512,
+        y: 294,
+        polarity: POLARITY.NEGATIVE,
+        railAxis: 'y',
+        railMin: 220,
+        railMax: 306,
+      }),
+      makeBlock({
+        id: 'l4-hub-sw',
+        deckId: 'hub',
+        x: 512,
+        y: 460,
+        polarity: POLARITY.POSITIVE,
+        railAxis: 'y',
+        railMin: 448,
+        railMax: 534,
+      }),
+      makeBlock({
+        id: 'l4-hub-ne',
+        deckId: 'hub',
+        x: 768,
+        y: 294,
+        polarity: POLARITY.POSITIVE,
+        railAxis: 'y',
+        railMin: 220,
+        railMax: 306,
+      }),
+      makeBlock({
+        id: 'l4-hub-se',
+        deckId: 'hub',
+        x: 768,
+        y: 460,
+        polarity: POLARITY.NEGATIVE,
+        railAxis: 'y',
+        railMin: 448,
+        railMax: 534,
+      }),
+      makeBlock({ id: 'l4-et-neg', deckId: 'e-top', x: 1146, y: 244, polarity: POLARITY.NEGATIVE }),
+      makeBlock({ id: 'l4-eb-pos', deckId: 'e-bot', x: 1056, y: 496, polarity: POLARITY.POSITIVE }),
+    ];
+
+    const theodolite = {
+      x: 405,
+      y: 377,
+      vx: 0,
+      vy: 0,
+      radius: 22,
+      aimAngle: 0,
+      hoveredBlockId: null,
+      selectedBlockId: null,
+      grabMode: null,
+      disruptTimer: 0,
+    };
+
+    const rotatingConfig = [
+      {
+        id: 'rotor-hub',
+        x: 640,
+        y: 377,
+        hubRadius: 40,
+        bladeLength: 104,
+        bladeThickness: 10,
+        bladeCount: 2,
+        initialAngle: 0.2,
+        angularSpeed: 1.35,
+        knockSpeed: 280,
+      },
+      {
+        id: 'rotor-west',
+        x: 215,
+        y: 377,
+        hubRadius: 34,
+        bladeLength: 76,
+        bladeThickness: 9,
+        bladeCount: 2,
+        initialAngle: 0.9,
+        angularSpeed: -1.65,
+        knockSpeed: 240,
+      },
+      {
+        id: 'rotor-east',
+        x: 1065,
+        y: 377,
+        hubRadius: 34,
+        bladeLength: 76,
+        bladeThickness: 9,
+        bladeCount: 2,
+        initialAngle: 2.1,
+        angularSpeed: -1.65,
+        knockSpeed: 240,
+      },
+    ];
+
+    const torqueConfig = {
+      unpredictable: true,
+      initialCooldown: 1.4,
+      cooldownMin: 1.0,
+      cooldownMax: 1.9,
+      warningDuration: 1.35,
+      surgeDuration: 0.85,
+      initialImpulse: 220,
+      surgeForce: 520,
+      zones: [
+        {
+          id: 'chaos-north',
+          label: 'NORTH INTAKE SPIKE',
+          x: 90,
+          y: 120,
+          width: 1100,
+          height: 162,
+          dirX: -1,
+          dirY: 0.35,
+        },
+        {
+          id: 'chaos-south',
+          label: 'SOUTH OUTFLOW SPIKE',
+          x: 90,
+          y: 472,
+          width: 1100,
+          height: 162,
+          dirX: 1,
+          dirY: -0.35,
+        },
+        {
+          id: 'chaos-west',
+          label: 'WEST CHASM SHEAR',
+          x: 90,
+          y: 110,
+          width: 256,
+          height: 534,
+          dirX: 0.3,
+          dirY: -1,
+        },
+        {
+          id: 'chaos-east',
+          label: 'EAST CHASM SHEAR',
+          x: 934,
+          y: 110,
+          width: 256,
+          height: 534,
+          dirX: -0.3,
+          dirY: 1,
+        },
+      ],
+    };
+
+    const resonanceConfig = {
+      duration: 20.0,
+      bonusOnBridge: 8.0,
+    };
+
+    return {
+      levelId: 4,
+      chamberBounds,
+      decks,
+      chasms,
+      coils,
+      obstacles: [],
+      blocks,
+      theodolite,
+      targetBridges: 4,
+      sequenceStages: null,
+      activeSequenceStage: null,
+      torqueConfig,
+      torqueHazard: null,
+      rotatingConfig,
+      rotatingHazards: [],
+      resonanceConfig,
+      resonanceWindow: null,
       bridges: [],
       repulsions: [],
       misalignments: [],
@@ -409,6 +635,7 @@
   function createLevelArena(levelId = 1) {
     if (levelId === 2) return createLevel2Arena();
     if (levelId === 3) return createLevel3Arena();
+    if (levelId === 4) return createLevel4Arena();
     return createLevel1Arena();
   }
 
@@ -417,5 +644,6 @@
   Dynamo.createLevel1Arena = createLevel1Arena;
   Dynamo.createLevel2Arena = createLevel2Arena;
   Dynamo.createLevel3Arena = createLevel3Arena;
+  Dynamo.createLevel4Arena = createLevel4Arena;
   Dynamo.createLevelArena = createLevelArena;
 })(window);

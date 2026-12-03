@@ -20,6 +20,7 @@
       this._alignTolerance = options.alignTolerance ?? 12;
       this._nearMissTolerance = options.nearMissTolerance ?? 38;
       this._eventBus = options.eventBus || null;
+      this._rotatingSystem = options.rotatingSystem || null;
       this._activeKeys = new Set();
       this._flashTimers = new Map();
       this._lastFailureSignature = '';
@@ -356,6 +357,13 @@
 
       for (const coil of arena.coils) {
         const t = Collision.segmentCircleHit(x1, y1, x2, y2, coil.x, coil.y, coil.radius);
+        if (t !== null && (earliestHitT === null || t < earliestHitT)) {
+          earliestHitT = t;
+        }
+      }
+
+      if (this._rotatingSystem) {
+        const t = this._rotatingSystem.segmentHitsAnyBlade(x1, y1, x2, y2);
         if (t !== null && (earliestHitT === null || t < earliestHitT)) {
           earliestHitT = t;
         }

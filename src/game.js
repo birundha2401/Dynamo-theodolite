@@ -4,7 +4,7 @@
   const Dynamo = (global.Dynamo = global.Dynamo || {});
 
   const STABILIZE_HOLD_SECONDS = 0.35;
-  const MAX_PLAYABLE_LEVEL = 3;
+  const MAX_PLAYABLE_LEVEL = 4;
 
   function formatDuration(seconds) {
     const whole = Math.max(0, Math.floor(seconds));
@@ -213,7 +213,7 @@
           });
         },
         // Gameplay, timer, and all movement remain paused until player clicks NEXT LEVEL or HOME
-        update: () => {},
+        update: () => { },
         render: (ctx) => {
           this.backdrop.render(ctx);
           this.arenaRenderer.render(ctx, this.mechanics.arena);
@@ -260,6 +260,23 @@
         ? `${arena.activeSequenceStage || 1} / ${arena.sequenceStages.length}`
         : '';
 
+      const rw = arena.resonanceWindow;
+      const windowEnabled = Boolean(rw && rw.enabled);
+      let windowLabel = '';
+      let windowTone = 'idle';
+      if (windowEnabled) {
+        if (rw.dischargedTimer > 0) {
+          windowLabel = 'DISCHARGE!';
+          windowTone = 'failed';
+        } else if (!rw.active) {
+          windowLabel = 'READY';
+          windowTone = 'idle';
+        } else {
+          windowLabel = `${rw.remaining.toFixed(1)}s`;
+          windowTone = rw.remaining <= 5 ? 'failed' : rw.remaining <= 10 ? 'warn' : 'connected';
+        }
+      }
+
       let linkLabel = summary ? summary.label : 'STANDBY';
       let linkTone = summary ? summary.status : 'idle';
 
@@ -274,7 +291,7 @@
         linkTone = 'connected';
       }
 
-      const sig = `${chamber}|${time}|${bridges}|${seqEnabled}|${seqLabel}|${linkLabel}|${linkTone}|${torque.enabled}|${torque.label}|${torque.tone}`;
+      const sig = `${chamber}|${time}|${bridges}|${seqEnabled}|${seqLabel}|${windowEnabled}|${windowLabel}|${windowTone}|${linkLabel}|${linkTone}|${torque.enabled}|${torque.label}|${torque.tone}`;
       if (sig !== this._lastHudSignature) {
         this._lastHudSignature = sig;
         this.ui.setHudReadouts({
@@ -284,6 +301,9 @@
           progressPct,
           seqEnabled,
           seqLabel,
+          windowEnabled,
+          windowLabel,
+          windowTone,
           linkLabel,
           linkTone,
           torqueEnabled: torque.enabled,
@@ -360,6 +380,29 @@
           text = seqInfo
             ? `Sequence Stage ${nextStage} / 4 (${seqInfo.label}): align + and - across the chasm.`
             : 'Complete all 4 reactor bridges in sequence.';
+        }
+      } else if (this.activeLevelId === 4) {
+        const rw = arena.resonanceWindow;
+        if (activeCount >= targetCount) {
+          text = '4 / 4 chaos bridges locked — turbine vortex stabilized!';
+        } else if (rw && rw.dischargedTimer > 0) {
+          text = 'OVERPRESSURE DISCHARGE! Resonance window expired — rebuild the displaced bridge!';
+        } else if (torque.phase === Dynamo.HAZARD_PHASE.WARNING) {
+          text = 'FAST TORQUE WARNING! Dodge rotating blades and clear the highlighted shear zone.';
+        } else if (torque.phase === Dynamo.HAZARD_PHASE.ACTIVE) {
+          text = 'TURBINE SHEAR SURGE! Unbridged blocks inside the surge are deflected.';
+        } else if (summary && summary.status === 'failed') {
+          if (summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY) {
+            text = 'Same polarity repels! Pair + and - across the chasm.';
+          } else if (summary.reason === Dynamo.BRIDGE_FAILURE.BLOCKED) {
+            text = 'Beam blocked by rotor blade or coil — route around spinning turbine arms.';
+          } else {
+            text = 'Almost straight — align opposite poles cleanly before the window expires.';
+          }
+        } else if (rw && rw.active) {
+          text = `${activeCount} / 4 locked — connect remaining bridges before the ${rw.remaining.toFixed(0)}s resonance window drops!`;
+        } else {
+          text = 'Dodge rotating turbine blades and lock all 4 bridges before resonance overpressure!';
         }
       }
 

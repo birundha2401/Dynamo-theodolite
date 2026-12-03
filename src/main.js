@@ -21,6 +21,8 @@
         hudProgressFill: document.getElementById('hud-progress-fill'),
         hudSeqCell: document.getElementById('hud-seq-cell'),
         hudSeqValue: document.getElementById('hud-seq-value'),
+        hudWindowCell: document.getElementById('hud-window-cell'),
+        hudWindowValue: document.getElementById('hud-window-value'),
         hudLinkStatus: document.getElementById('hud-link-status'),
         hudTorqueCell: document.getElementById('hud-torque-cell'),
         hudTorqueStatus: document.getElementById('hud-torque-status'),
