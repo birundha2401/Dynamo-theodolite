@@ -98,6 +98,8 @@
       this._onNextLevel = () => this._handlers.onNextLevel();
       this._onReplayLevel = () => this._handlers.onReplayLevel();
       this._onCompleteHome = () => this._handlers.onHome();
+      this._onGameOverRetry = () => this._handlers.onReplayLevel();
+      this._onGameOverHome = () => this._handlers.onHome();
       this._onVictoryReplay = () => this._handlers.onReplayLevel();
       this._onVictoryLevels = () => this._handlers.onOpenLevelSelect();
       this._onVictoryHome = () => this._handlers.onHome();
@@ -118,6 +120,12 @@
       this._els.btnNextLevel.addEventListener('click', this._onNextLevel);
       this._els.btnReplayLevel.addEventListener('click', this._onReplayLevel);
       this._els.btnCompleteHome.addEventListener('click', this._onCompleteHome);
+      if (this._els.btnGameOverRetry) {
+        this._els.btnGameOverRetry.addEventListener('click', this._onGameOverRetry);
+      }
+      if (this._els.btnGameOverHome) {
+        this._els.btnGameOverHome.addEventListener('click', this._onGameOverHome);
+      }
       this._els.btnVictoryReplay.addEventListener('click', this._onVictoryReplay);
       this._els.btnVictoryLevels.addEventListener('click', this._onVictoryLevels);
       this._els.btnVictoryHome.addEventListener('click', this._onVictoryHome);
@@ -136,6 +144,12 @@
       this._els.btnNextLevel.removeEventListener('click', this._onNextLevel);
       this._els.btnReplayLevel.removeEventListener('click', this._onReplayLevel);
       this._els.btnCompleteHome.removeEventListener('click', this._onCompleteHome);
+      if (this._els.btnGameOverRetry) {
+        this._els.btnGameOverRetry.removeEventListener('click', this._onGameOverRetry);
+      }
+      if (this._els.btnGameOverHome) {
+        this._els.btnGameOverHome.removeEventListener('click', this._onGameOverHome);
+      }
       this._els.btnVictoryReplay.removeEventListener('click', this._onVictoryReplay);
       this._els.btnVictoryLevels.removeEventListener('click', this._onVictoryLevels);
       this._els.btnVictoryHome.removeEventListener('click', this._onVictoryHome);
@@ -219,6 +233,7 @@
       const isActive = stateName === STATES.ACTIVE;
       const isPaused = stateName === STATES.PAUSED;
       const isComplete = stateName === STATES.LEVEL_COMPLETE;
+      const isGameOver = stateName === STATES.GAME_OVER;
       const isVictory = stateName === STATES.GRAND_VICTORY;
 
       this._els.screenTitle.hidden = !isTitle;
@@ -227,6 +242,9 @@
       this._els.levelGuide.hidden = !isActive;
       this._els.screenPause.hidden = !isPaused;
       this._els.screenLevelComplete.hidden = !isComplete;
+      if (this._els.screenGameOver) {
+        this._els.screenGameOver.hidden = !isGameOver;
+      }
       this._els.screenGrandVictory.hidden = !isVictory;
 
       if (!isTitle) {
@@ -249,6 +267,9 @@
       torqueEnabled = false,
       torqueLabel = 'CALM',
       torqueTone = 'idle',
+      integrityEnabled = false,
+      integrityLabel = '100%',
+      integrityTone = 'connected',
     } = {}) {
       this._els.hudChamber.textContent = String(chamber);
       this._els.hudTime.textContent = String(time);
@@ -275,6 +296,14 @@
         this._els.hudTorqueStatus.textContent = String(torqueLabel);
         this._els.hudTorqueStatus.className = `hud-status is-${torqueTone}`;
       }
+
+      if (this._els.hudIntegrityCell && this._els.hudIntegrityValue) {
+        this._els.hudIntegrityCell.hidden = !integrityEnabled;
+        if (integrityEnabled) {
+          this._els.hudIntegrityValue.textContent = String(integrityLabel);
+          this._els.hudIntegrityValue.className = `hud-status is-${integrityTone}`;
+        }
+      }
     }
 
     setGuideText(text) {
@@ -288,13 +317,18 @@
 
     setLevelCompleteStats({
       kicker = 'CHAMBER 01 // CALIBRATION',
+      status = 'STATUS: COMPLETED',
       title = 'LEVEL COMPLETE',
       subtitle = 'Laser bridges stabilized across the turbine chasm.',
       time = '00:00',
       bridges = '2 / 2',
       nextLabel = 'NEXT LEVEL',
+      showNext = true,
     } = {}) {
       this._els.completeKicker.textContent = String(kicker);
+      if (this._els.completeStatus) {
+        this._els.completeStatus.textContent = String(status);
+      }
       if (this._els.completeTitle) {
         this._els.completeTitle.textContent = String(title);
       }
@@ -304,6 +338,31 @@
       this._els.completeTime.textContent = String(time);
       this._els.completeBridges.textContent = String(bridges);
       this._els.btnNextLevel.textContent = String(nextLabel);
+      this._els.btnNextLevel.hidden = !showNext;
+    }
+
+    setGameOverStats({
+      kicker = 'CHAMBER 01 // CALIBRATION',
+      status = 'STATUS: FAILED',
+      reason = 'Chamber integrity depleted before bridge stabilization.',
+      time = '00:00',
+      bridges = '0 / 2',
+    } = {}) {
+      if (this._els.gameoverKicker) {
+        this._els.gameoverKicker.textContent = String(kicker);
+      }
+      if (this._els.gameoverStatus) {
+        this._els.gameoverStatus.textContent = String(status);
+      }
+      if (this._els.gameoverReason) {
+        this._els.gameoverReason.textContent = String(reason);
+      }
+      if (this._els.gameoverTime) {
+        this._els.gameoverTime.textContent = String(time);
+      }
+      if (this._els.gameoverBridges) {
+        this._els.gameoverBridges.textContent = String(bridges);
+      }
     }
 
     setGrandVictoryStats({ chambers = '5 / 5', time = '00:00' } = {}) {

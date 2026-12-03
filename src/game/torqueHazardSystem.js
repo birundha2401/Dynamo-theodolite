@@ -30,6 +30,7 @@
       this._zoneCursor = 0;
       this._lastZoneId = null;
       this._hitBlockIds = new Set();
+      this._surgeDamaged = false;
     }
 
     getStatus() {
@@ -116,6 +117,7 @@
         this.phaseDuration = this._config.surgeDuration ?? 0.9;
         this.phaseTimer = this.phaseDuration;
         this._hitBlockIds.clear();
+        this._surgeDamaged = false;
 
         // Immediate backspin impulse on unbridged/held blocks inside the zone
         this._applySurgePulse(arena, mechanics, 1.0);
@@ -181,6 +183,14 @@
           theo.disruptTimer = Math.max(theo.disruptTimer || 0, 0.4);
           theo.vx += z.dirX * pushForce * 0.7 * dt;
           theo.vy += z.dirY * pushForce * 0.7 * dt;
+          if (!this._surgeDamaged && (arena.invulnTimer || 0) <= 0 && typeof arena.integrity === 'number') {
+            this._surgeDamaged = true;
+            arena.integrity = Math.max(0, arena.integrity - 20);
+            arena.invulnTimer = 0.85;
+            if (arena.integrity <= 0 && !arena.failureReason) {
+              arena.failureReason = 'BACKSPIN TORQUE SURGE OVERLOAD';
+            }
+          }
         }
       }
 

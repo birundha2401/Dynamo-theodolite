@@ -137,6 +137,7 @@
             this.mechanics.reset(Dynamo.createLevelArena(this.activeLevelId));
             this.levelTimer = 0;
             this._stabilizeTimer = 0;
+            this._outcomeLocked = false;
             this._lastHudSignature = '';
             this._lastGuideText = '';
             this._linkBannerTimer = 0;
@@ -148,6 +149,9 @@
           this.mechanics.releaseGrab();
         },
         update: (dt) => {
+          if (this._outcomeLocked) {
+            return;
+          }
           if (this.input.wasKeyPressed('Escape') || this.input.wasKeyPressed('KeyP')) {
             this.stateManager.transition(STATES.PAUSED);
             return;
@@ -172,6 +176,7 @@
           if (arena.bridges.length >= targetCount) {
             this._stabilizeTimer += dt;
             if (this._stabilizeTimer >= STABILIZE_HOLD_SECONDS) {
+              this._outcomeLocked = true;
               const nextState =
                 this.activeLevelId >= MAX_PLAYABLE_LEVEL
                   ? STATES.GRAND_VICTORY
@@ -181,6 +186,23 @@
             }
           } else {
             this._stabilizeTimer = 0;
+          }
+
+          const timeLimit = arena.timeLimitSeconds || 120;
+          if (typeof arena.integrity === 'number' && arena.integrity <= 0) {
+            this._outcomeLocked = true;
+            if (!arena.failureReason) {
+              arena.failureReason = 'TURBINE INTEGRITY DEPLETED';
+            }
+            this.stateManager.transition(STATES.GAME_OVER);
+            return;
+          }
+
+          if (this.levelTimer >= timeLimit) {
+            this._outcomeLocked = true;
+            arena.failureReason = 'CHAMBER TIME LIMIT EXCEEDED';
+            this.stateManager.transition(STATES.GAME_OVER);
+            return;
           }
 
           this._syncActiveHud();
@@ -211,17 +233,46 @@
           const level = this.progression.getLevel(this.activeLevelId);
           const activeCount = this.mechanics.arena.bridges.length;
           const targetCount = this.mechanics.arena.targetBridges || 2;
+          const hasNextUnlocked =
+            this.activeLevelId + 1 <= MAX_PLAYABLE_LEVEL &&
+            this.progression.isUnlocked(this.activeLevelId + 1);
 
           this.ui.setLevelCompleteStats({
             kicker: level ? `CHAMBER ${level.code} // ${level.name}` : 'CHAMBER 01 // CALIBRATION',
+            status: 'STATUS: COMPLETED',
             title: 'LEVEL COMPLETE',
             subtitle: 'Laser bridges stabilized across the turbine chasm.',
             time: formatDuration(this.levelTimer),
             bridges: `${activeCount} / ${targetCount}`,
             nextLabel: 'NEXT LEVEL',
+            showNext: hasNextUnlocked,
           });
         },
         // Gameplay, timer, hazards, and all movement remain paused until explicit click
+        update: () => { },
+        render: (ctx) => {
+          this.backdrop.render(ctx);
+          this.arenaRenderer.render(ctx, this.mechanics.arena);
+        },
+      });
+
+      this.stateManager.register(STATES.GAME_OVER, {
+        enter: () => {
+          this.mechanics.releaseGrab();
+          const level = this.progression.getLevel(this.activeLevelId);
+          const arena = this.mechanics.arena;
+          const activeCount = arena.bridges.length;
+          const targetCount = arena.targetBridges || 2;
+
+          this.ui.setGameOverStats({
+            kicker: level ? `CHAMBER ${level.code} // ${level.name}` : 'CHAMBER 01 // CALIBRATION',
+            status: 'STATUS: FAILED',
+            reason: arena.failureReason || 'TURBINE INTEGRITY DEPLETED',
+            time: formatDuration(this.levelTimer),
+            bridges: `${activeCount} / ${targetCount}`,
+          });
+        },
+        // Gameplay, timer, hazards, and all movement remain stopped until explicit click
         update: () => { },
         render: (ctx) => {
           this.backdrop.render(ctx);
@@ -275,7 +326,8 @@
       const torque = this.mechanics.torqueSystem.getStatus();
 
       const chamber = level ? `${level.code} · ${level.name}` : '--';
-      const time = formatDuration(this.levelTimer);
+      const timeLimit = arena.timeLimitSeconds || 120;
+      const time = `${formatDuration(this.levelTimer)} / ${formatDuration(timeLimit)}`;
       const activeCount = arena.bridges.length;
       const targetCount = arena.targetBridges || 2;
       const bridges = `${activeCount} / ${targetCount}`;
@@ -317,7 +369,14 @@
         linkTone = 'connected';
       }
 
-      const sig = `${chamber}|${time}|${bridges}|${seqEnabled}|${seqLabel}|${windowEnabled}|${windowLabel}|${windowTone}|${linkLabel}|${linkTone}|${torque.enabled}|${torque.label}|${torque.tone}`;
+      const integrityEnabled =
+        this.activeLevelId >= 2 && typeof arena.integrity === 'number';
+      const integrityVal = Math.max(0, Math.round(arena.integrity ?? 100));
+      const integrityLabel = `${integrityVal}%`;
+      const integrityTone =
+        integrityVal <= 25 ? 'failed' : integrityVal <= 60 ? 'warn' : 'connected';
+
+      const sig = `${chamber}|${time}|${bridges}|${seqEnabled}|${seqLabel}|${windowEnabled}|${windowLabel}|${windowTone}|${linkLabel}|${linkTone}|${torque.enabled}|${torque.label}|${torque.tone}|${integrityEnabled}|${integrityLabel}|${integrityTone}`;
       if (sig !== this._lastHudSignature) {
         this._lastHudSignature = sig;
         this.ui.setHudReadouts({
@@ -335,6 +394,9 @@
           torqueEnabled: torque.enabled,
           torqueLabel: torque.label,
           torqueTone: torque.tone,
+          integrityEnabled,
+          integrityLabel,
+          integrityTone,
         });
       }
     }

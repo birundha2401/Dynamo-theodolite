@@ -20,6 +20,7 @@
       ACTIVE: 'ACTIVE',
       PAUSED: 'PAUSED',
       LEVEL_COMPLETE: 'LEVEL_COMPLETE',
+      GAME_OVER: 'GAME_OVER',
       GRAND_VICTORY: 'GRAND_VICTORY',
     }),
     THEME: Object.freeze({

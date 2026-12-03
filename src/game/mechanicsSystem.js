@@ -83,6 +83,9 @@
     update(dt, input) {
       const a = this.arena;
       a.elapsed += dt;
+      if (a.invulnTimer > 0) {
+        a.invulnTimer = Math.max(0, a.invulnTimer - dt);
+      }
 
       const pointer = input.getPointer();
       const pointerMoved =
@@ -518,6 +521,10 @@
           candidate.vx += dirX * 220;
         }
         candidate.disruptTimer = 0.8;
+        a.integrity = Math.max(0, (a.integrity ?? 100) - 35);
+        if (a.integrity <= 0) {
+          a.failureReason = 'RESONANCE OVERPRESSURE DISCHARGE';
+        }
         this._resolveAllCollisions();
         this.bridgeSystem.evaluate(a, 0);
         if (this._eventBus) {

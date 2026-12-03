@@ -288,6 +288,10 @@
                   <span class="hud-label">TORQUE</span>
                   <span id="hud-torque-status" class="hud-status is-idle">CALM</span>
                 </div>
+                <div id="hud-integrity-cell" class="hud-cell" hidden>
+                  <span class="hud-label">INTEGRITY</span>
+                  <span id="hud-integrity-value" class="hud-status is-connected">100%</span>
+                </div>
               </div>
               <button
                 id="btn-pause"
@@ -353,6 +357,7 @@
                 <span class="corner-bracket corner-br" aria-hidden="true"></span>
 
                 <p id="complete-kicker" class="panel-kicker">CHAMBER 01 // CALIBRATION</p>
+                <p id="complete-status" class="status-badge is-complete">STATUS: COMPLETED</p>
                 <h2 id="complete-title" class="complete-title">LEVEL COMPLETE</h2>
                 <div class="title-divider" aria-hidden="true"></div>
                 <p id="complete-subtitle" class="complete-subtitle">
@@ -396,6 +401,57 @@
               </div>
             </section>
 
+            <!-- Game Over Screen -->
+            <section
+              id="screen-game-over"
+              class="screen screen-gameover"
+              aria-label="Game over"
+              hidden
+            >
+              <div class="arcade-panel gameover-panel">
+                <span class="corner-bracket corner-tl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-tr" aria-hidden="true"></span>
+                <span class="corner-bracket corner-bl" aria-hidden="true"></span>
+                <span class="corner-bracket corner-br" aria-hidden="true"></span>
+
+                <p id="gameover-kicker" class="panel-kicker">CHAMBER 01 // CALIBRATION</p>
+                <p id="gameover-status" class="status-badge is-failed">STATUS: FAILED</p>
+                <h2 id="gameover-title" class="gameover-title">GAME OVER</h2>
+                <div class="title-divider" aria-hidden="true"></div>
+                <p id="gameover-reason" class="complete-subtitle">
+                  Chamber integrity depleted before bridge stabilization.
+                </p>
+
+                <div class="complete-stats">
+                  <div class="complete-stat">
+                    <span class="complete-stat-label">TIME</span>
+                    <span id="gameover-time" class="complete-stat-value">00:00</span>
+                  </div>
+                  <div class="complete-stat">
+                    <span class="complete-stat-label">BRIDGES</span>
+                    <span id="gameover-bridges" class="complete-stat-value">0 / 2</span>
+                  </div>
+                </div>
+
+                <div class="complete-actions">
+                  <button
+                    id="btn-gameover-retry"
+                    class="arcade-btn arcade-btn-primary arcade-btn-hero"
+                    type="button"
+                  >
+                    RETRY LEVEL
+                  </button>
+                  <button
+                    id="btn-gameover-home"
+                    class="arcade-btn arcade-btn-secondary"
+                    type="button"
+                  >
+                    RETURN HOME
+                  </button>
+                </div>
+              </div>
+            </section>
+
             <!-- Grand Victory Screen (shown only after completing Level 5) -->
             <section
               id="screen-grand-victory"
@@ -410,6 +466,7 @@
                 <span class="corner-bracket corner-br" aria-hidden="true"></span>
 
                 <p class="panel-kicker">SECTOR G1720 // ALL CHAMBERS SYNCHRONIZED</p>
+                <p class="status-badge is-victory">STATUS: ALL 5 CHAMBERS CLEARED</p>
                 <h2 class="victory-title">GRAND VICTORY</h2>
                 <div class="title-divider" aria-hidden="true"></div>
                 <p class="complete-subtitle">

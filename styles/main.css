@@ -1006,11 +1006,48 @@ body {
   color: var(--text-primary);
 }
 
-/* Level Complete & Grand Victory Screens */
+/* Level Complete, Game Over & Grand Victory Screens */
 .complete-panel,
+.gameover-panel,
 .victory-panel {
   width: min(460px, 90%);
   padding: clamp(20px, 3vw, 34px) clamp(20px, 3.2vw, 36px);
+}
+
+.gameover-panel {
+  border-top: 2px solid #f06a5a;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.8),
+    0 0 34px rgba(240, 106, 90, 0.18),
+    inset 0 1px 0 rgba(240, 106, 90, 0.24);
+}
+
+.status-badge {
+  display: inline-block;
+  margin: 8px 0 6px;
+  padding: 3px 10px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: clamp(9.5px, 1vw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+}
+
+.status-badge.is-complete {
+  color: #5ee6b5;
+  background: rgba(94, 230, 181, 0.1);
+}
+
+.status-badge.is-failed {
+  color: #ff7b6b;
+  background: rgba(255, 123, 107, 0.12);
+}
+
+.status-badge.is-victory {
+  color: var(--brass-bright);
+  background: rgba(236, 193, 109, 0.12);
 }
 
 .victory-panel {
@@ -1028,6 +1065,15 @@ body {
   letter-spacing: 0.14em;
   color: var(--text-primary);
   text-shadow: 0 0 18px rgba(57, 213, 244, 0.28);
+}
+
+.gameover-title {
+  margin: 0;
+  font-size: clamp(22px, 3.2vw, 34px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ff9c8e;
+  text-shadow: 0 0 18px rgba(240, 106, 90, 0.32);
 }
 
 .victory-title {
