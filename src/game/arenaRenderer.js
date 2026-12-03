@@ -65,6 +65,37 @@
             ctx.fillRect(76, 90, 1128, 566);
           }
           ctx.restore();
+        } else if (arena.levelId === 5) {
+          ctx.save();
+          // Sovereign Gold & Arc-Violet final-chamber harmonic aura
+          const masterGrad = ctx.createRadialGradient(640, 376, 26, 640, 376, 520);
+          masterGrad.addColorStop(0, `rgba(192, 132, 252, ${(0.2 + pulse * 0.08).toFixed(3)})`);
+          masterGrad.addColorStop(0.45, 'rgba(122, 89, 35, 0.14)');
+          masterGrad.addColorStop(1, 'rgba(6, 12, 18, 0)');
+          ctx.fillStyle = masterGrad;
+          ctx.fillRect(64, 84, 1152, 576);
+
+          // Harmonic sovereign ring around equator core
+          ctx.strokeStyle = `rgba(236, 193, 109, ${(0.18 + pulse * 0.1).toFixed(3)})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(640, 376, 148, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(192, 132, 252, ${(0.14 + pulse * 0.08).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(76, 376);
+          ctx.lineTo(1204, 376);
+          ctx.moveTo(640, 102);
+          ctx.lineTo(640, 650);
+          ctx.stroke();
+
+          const rw = arena.resonanceWindow;
+          if (rw && rw.dischargedTimer > 0) {
+            ctx.fillStyle = `rgba(255, 107, 74, ${(rw.dischargedTimer * 0.14).toFixed(3)})`;
+            ctx.fillRect(64, 84, 1152, 576);
+          }
+          ctx.restore();
         }
       }
 
@@ -147,7 +178,7 @@
           // Subtle deck label in corner
           ctx.fillStyle = 'rgba(136, 164, 184, 0.42)';
           ctx.font = '700 10px "Cascadia Mono", Consolas, monospace';
-          const isCenter = deck.id === 'center' || deck.id === 'hub';
+          const isCenter = deck.id === 'center' || deck.id === 'hub' || deck.id === 'c-top' || deck.id === 'c-bot';
           const isRight =
             deck.id === 'east' ||
             deck.id === 'right' ||
@@ -156,7 +187,11 @@
             deck.id === 'e-top' ||
             deck.id === 'e-bot';
           const isBottom =
-            deck.id === 'sw' || deck.id === 'se' || deck.id === 'w-bot' || deck.id === 'e-bot';
+            deck.id === 'sw' ||
+            deck.id === 'se' ||
+            deck.id === 'w-bot' ||
+            deck.id === 'e-bot' ||
+            deck.id === 'c-bot';
           ctx.textAlign = isCenter ? 'center' : isRight ? 'right' : 'left';
           const labelX = isCenter
             ? deck.x + deck.width * 0.5
@@ -605,17 +640,24 @@
         if (!nextSeq) return;
 
         const pulse = 0.6 + 0.4 * Math.sin(arena.elapsed * 5);
+        const label = `NEXT · SEQ ${nextSeq.stage} (${nextSeq.label})`;
+        const boxW = Math.max(116, Math.round(label.length * 6.3 + 18));
+        const isMaster = arena.levelId === 5;
         ctx.save();
-        ctx.fillStyle = `rgba(13, 52, 48, ${(0.85 * pulse).toFixed(3)})`;
-        ctx.strokeStyle = `rgba(45, 212, 191, ${(0.65 + 0.35 * pulse).toFixed(3)})`;
+        ctx.fillStyle = isMaster
+          ? `rgba(42, 22, 66, ${(0.88 * pulse).toFixed(3)})`
+          : `rgba(13, 52, 48, ${(0.85 * pulse).toFixed(3)})`;
+        ctx.strokeStyle = isMaster
+          ? `rgba(236, 193, 109, ${(0.65 + 0.35 * pulse).toFixed(3)})`
+          : `rgba(45, 212, 191, ${(0.65 + 0.35 * pulse).toFixed(3)})`;
         ctx.lineWidth = 1.5;
-        ctx.fillRect(nextSeq.hintX - 58, nextSeq.hintY - 12, 116, 24);
-        ctx.strokeRect(nextSeq.hintX - 58, nextSeq.hintY - 12, 116, 24);
+        ctx.fillRect(nextSeq.hintX - boxW * 0.5, nextSeq.hintY - 12, boxW, 24);
+        ctx.strokeRect(nextSeq.hintX - boxW * 0.5, nextSeq.hintY - 12, boxW, 24);
 
-        ctx.fillStyle = '#99f6e4';
+        ctx.fillStyle = isMaster ? '#f3e8ff' : '#99f6e4';
         ctx.font = '700 9.5px "Cascadia Mono", Consolas, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`NEXT · SEQ ${nextSeq.stage} (${nextSeq.label})`, nextSeq.hintX, nextSeq.hintY + 3);
+        ctx.fillText(label, nextSeq.hintX, nextSeq.hintY + 3);
         ctx.restore();
       }
 

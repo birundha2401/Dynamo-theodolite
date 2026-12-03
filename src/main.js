@@ -31,6 +31,8 @@
         screenPause: document.getElementById('screen-pause'),
         screenLevelComplete: document.getElementById('screen-level-complete'),
         completeKicker: document.getElementById('complete-kicker'),
+        completeTitle: document.getElementById('complete-title'),
+        completeSubtitle: document.getElementById('complete-subtitle'),
         completeTime: document.getElementById('complete-time'),
         completeBridges: document.getElementById('complete-bridges'),
         btnStart: document.getElementById('btn-start'),

@@ -4,7 +4,7 @@
   const Dynamo = (global.Dynamo = global.Dynamo || {});
 
   const STABILIZE_HOLD_SECONDS = 0.35;
-  const MAX_PLAYABLE_LEVEL = 4;
+  const MAX_PLAYABLE_LEVEL = 5;
 
   function formatDuration(seconds) {
     const whole = Math.max(0, Math.floor(seconds));
@@ -206,10 +206,16 @@
           const activeCount = this.mechanics.arena.bridges.length;
           const targetCount = this.mechanics.arena.targetBridges || 2;
 
+          const isFinal = this.activeLevelId === MAX_PLAYABLE_LEVEL;
           this.ui.setLevelCompleteStats({
             kicker: level ? `CHAMBER ${level.code} // ${level.name}` : 'CHAMBER 01 // CALIBRATION',
+            title: isFinal ? 'FINAL LEVEL COMPLETE' : 'LEVEL COMPLETE',
+            subtitle: isFinal
+              ? 'All five hydroelectric turbine chambers stabilized.'
+              : 'Laser bridges stabilized across the turbine chasm.',
             time: formatDuration(this.levelTimer),
             bridges: `${activeCount} / ${targetCount}`,
+            nextLabel: isFinal ? 'LEVEL SELECT' : 'NEXT LEVEL',
           });
         },
         // Gameplay, timer, and all movement remain paused until player clicks NEXT LEVEL or HOME
@@ -403,6 +409,37 @@
           text = `${activeCount} / 4 locked — connect remaining bridges before the ${rw.remaining.toFixed(0)}s resonance window drops!`;
         } else {
           text = 'Dodge rotating turbine blades and lock all 4 bridges before resonance overpressure!';
+        }
+      } else if (this.activeLevelId === 5) {
+        const nextStage = arena.activeSequenceStage || 1;
+        const rw = arena.resonanceWindow;
+        if (activeCount >= targetCount) {
+          text = '6 / 6 master links stabilized — dynamo core synchronized!';
+        } else if (rw && rw.dischargedTimer > 0) {
+          text = 'OVERPRESSURE DISCHARGE! Resonance window expired — restore the sequence!';
+        } else if (torque.phase === Dynamo.HAZARD_PHASE.WARNING) {
+          text = 'MASTER TORQUE WARNING! Clear unbridged blocks from the amber band.';
+        } else if (torque.phase === Dynamo.HAZARD_PHASE.ACTIVE) {
+          text = 'INTENSE BACKSPIN SURGE! Dodge blades and hold sequence alignment.';
+        } else if (summary && summary.status === 'failed') {
+          if (summary.reason === Dynamo.BRIDGE_FAILURE.OUT_OF_SEQUENCE) {
+            text = `Sequence locked! Activate Stage ${nextStage} (${arena.sequenceStages?.[nextStage - 1]?.label || ''}) first.`;
+          } else if (summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY) {
+            text = 'Same polarity repels! Align opposite + and - terminals.';
+          } else if (summary.reason === Dynamo.BRIDGE_FAILURE.BLOCKED) {
+            text = 'Path obstructed — clear earlier rail locks or route around baffles.';
+          } else {
+            text = 'Almost straight — align opposite poles cleanly across the chasm.';
+          }
+        } else {
+          const seqInfo = arena.sequenceStages?.find((s) => s.stage === nextStage);
+          const extra =
+            nextStage === 6
+              ? 'Slide both crown rails to x=816 (cleared by Stages 2 & 4).'
+              : 'Stages 2 & 4 clear rails for the final Master Core link!';
+          text = seqInfo
+            ? `Stage ${nextStage} / 6 (${seqInfo.label}): ${extra}`
+            : 'Complete all 6 master bridges in sequence.';
         }
       }
 

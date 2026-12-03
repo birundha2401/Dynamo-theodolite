@@ -632,10 +632,316 @@
     };
   }
 
+  /**
+   * Level 5 - Theodolite Master: 6-deck final hydroelectric chamber with 5 interconnected
+   * chasms, interlocking 6-stage sequence (where Stage 2 & Stage 4 clear restricted rail
+   * intersections for Stage 6), 3 rotating turbine hazards, intense unpredictable
+   * backspin torque cycles, and a time-sensitive resonance window.
+   */
+  function createLevel5Arena() {
+    const chamberBounds = { x: 64, y: 84, width: 1152, height: 576 };
+
+    const decks = [
+      { id: 'w-top', label: 'NW BASTION', x: 76, y: 102, width: 224, height: 196 },
+      { id: 'w-bot', label: 'SW BASTION', x: 76, y: 454, width: 224, height: 196 },
+      { id: 'c-top', label: 'NORTH CROWN', x: 420, y: 102, width: 440, height: 186 },
+      { id: 'c-bot', label: 'SOUTH CROWN', x: 420, y: 464, width: 440, height: 186 },
+      { id: 'e-top', label: 'NE BASTION', x: 980, y: 102, width: 224, height: 196 },
+      { id: 'e-bot', label: 'SE BASTION', x: 980, y: 454, width: 224, height: 196 },
+    ];
+
+    const chasms = [
+      { id: 'chasm-west', x: 300, y: 102, width: 120, height: 548 },
+      { id: 'chasm-east', x: 860, y: 102, width: 120, height: 548 },
+      { id: 'chasm-equator', x: 76, y: 298, width: 1128, height: 156 },
+    ];
+
+    const coils = [
+      { id: 'coil-master-hub', x: 640, y: 376, radius: 42, angle: 0.3, energyLevel: 0, isPier: true },
+      { id: 'coil-west-gate', x: 168, y: 376, radius: 30, angle: 1.0, energyLevel: 0, isPier: true },
+      { id: 'coil-east-gate', x: 1132, y: 376, radius: 30, angle: 1.7, energyLevel: 0, isPier: true },
+    ];
+
+    const obstacles = [
+      { id: 'obs-ct-baffle', deckId: 'c-top', x: 640, y: 162, width: 44, height: 68 },
+      { id: 'obs-se-baffle', deckId: 'e-bot', x: 1096, y: 548, width: 38, height: 52 },
+      { id: 'obs-sw-baffle', deckId: 'w-bot', x: 192, y: 544, width: 38, height: 56 },
+    ];
+
+    const blocks = [
+      // Stage 1: NW -> North Crown (y = 154)
+      makeBlock({
+        id: 'l5-wt-pos',
+        deckId: 'w-top',
+        x: 256,
+        y: 262,
+        polarity: POLARITY.POSITIVE,
+        railAxis: 'y',
+        railMin: 134,
+        railMax: 268,
+      }),
+      makeBlock({
+        id: 'l5-ct-neg1',
+        deckId: 'c-top',
+        x: 464,
+        y: 154,
+        polarity: POLARITY.NEGATIVE,
+        anchored: true,
+      }),
+
+      // Stage 2: North Crown -> NE (y = 154; vacates x=816, y=232 for Stage 6)
+      makeBlock({
+        id: 'l5-ct-pos1',
+        deckId: 'c-top',
+        x: 816,
+        y: 232,
+        polarity: POLARITY.POSITIVE,
+        railAxis: 'y',
+        railMin: 134,
+        railMax: 256,
+      }),
+      makeBlock({
+        id: 'l5-et-neg',
+        deckId: 'e-top',
+        x: 1024,
+        y: 154,
+        polarity: POLARITY.NEGATIVE,
+        anchored: true,
+      }),
+
+      // Stage 3: NE -> SE (x = 1024 across East Equator)
+      makeBlock({
+        id: 'l5-et-pos',
+        deckId: 'e-top',
+        x: 1146,
+        y: 268,
+        polarity: POLARITY.POSITIVE,
+        railAxis: 'x',
+        railMin: 1012,
+        railMax: 1172,
+      }),
+      makeBlock({
+        id: 'l5-eb-neg1',
+        deckId: 'e-bot',
+        x: 1024,
+        y: 498,
+        polarity: POLARITY.NEGATIVE,
+        anchored: true,
+      }),
+
+      // Stage 4: SE -> South Crown (y = 608; vacates x=816, y=524 for Stage 6)
+      makeBlock({
+        id: 'l5-eb-pos',
+        deckId: 'e-bot',
+        x: 1146,
+        y: 608,
+        polarity: POLARITY.POSITIVE,
+      }),
+      makeBlock({
+        id: 'l5-cb-neg1',
+        deckId: 'c-bot',
+        x: 816,
+        y: 524,
+        polarity: POLARITY.NEGATIVE,
+        railAxis: 'y',
+        railMin: 496,
+        railMax: 618,
+      }),
+
+      // Stage 5: South Crown -> SW (y = 608)
+      makeBlock({
+        id: 'l5-cb-pos1',
+        deckId: 'c-bot',
+        x: 464,
+        y: 504,
+        polarity: POLARITY.POSITIVE,
+        railAxis: 'y',
+        railMin: 496,
+        railMax: 618,
+      }),
+      makeBlock({
+        id: 'l5-wb-neg',
+        deckId: 'w-bot',
+        x: 118,
+        y: 508,
+        polarity: POLARITY.NEGATIVE,
+      }),
+
+      // Stage 6: Master Core Link North Crown <-> South Crown at x = 816 (requires Stage 2 & 4 clearance)
+      makeBlock({
+        id: 'l5-ct-neg2',
+        deckId: 'c-top',
+        x: 540,
+        y: 232,
+        polarity: POLARITY.NEGATIVE,
+        railAxis: 'x',
+        railMin: 454,
+        railMax: 826,
+      }),
+      makeBlock({
+        id: 'l5-cb-pos2',
+        deckId: 'c-bot',
+        x: 564,
+        y: 524,
+        polarity: POLARITY.POSITIVE,
+        railAxis: 'x',
+        railMin: 536,
+        railMax: 826,
+      }),
+    ];
+
+    const sequenceStages = [
+      { stage: 1, deckA: 'w-top', deckB: 'c-top', label: 'NW ↔ N-CROWN', hintX: 360, hintY: 154 },
+      { stage: 2, deckA: 'c-top', deckB: 'e-top', label: 'N-CROWN ↔ NE', hintX: 920, hintY: 154 },
+      { stage: 3, deckA: 'e-top', deckB: 'e-bot', label: 'NE ↔ SE', hintX: 1024, hintY: 376 },
+      { stage: 4, deckA: 'e-bot', deckB: 'c-bot', label: 'SE ↔ S-CROWN', hintX: 920, hintY: 608 },
+      { stage: 5, deckA: 'c-bot', deckB: 'w-bot', label: 'S-CROWN ↔ SW', hintX: 360, hintY: 608 },
+      { stage: 6, deckA: 'c-top', deckB: 'c-bot', label: 'MASTER CORE', hintX: 816, hintY: 376 },
+    ];
+
+    const theodolite = {
+      x: 360,
+      y: 376,
+      vx: 0,
+      vy: 0,
+      radius: 22,
+      aimAngle: 0,
+      hoveredBlockId: null,
+      selectedBlockId: null,
+      grabMode: null,
+      disruptTimer: 0,
+    };
+
+    const rotatingConfig = [
+      {
+        id: 'rotor-master-hub',
+        x: 640,
+        y: 376,
+        hubRadius: 42,
+        bladeLength: 108,
+        bladeThickness: 11,
+        bladeCount: 3,
+        initialAngle: 0.1,
+        angularSpeed: 1.45,
+        knockSpeed: 290,
+      },
+      {
+        id: 'rotor-west-gate',
+        x: 168,
+        y: 376,
+        hubRadius: 30,
+        bladeLength: 66,
+        bladeThickness: 9,
+        bladeCount: 2,
+        initialAngle: 0.7,
+        angularSpeed: -1.75,
+        knockSpeed: 250,
+      },
+      {
+        id: 'rotor-east-gate',
+        x: 1132,
+        y: 376,
+        hubRadius: 30,
+        bladeLength: 74,
+        bladeThickness: 9,
+        bladeCount: 2,
+        initialAngle: 1.6,
+        angularSpeed: 1.75,
+        knockSpeed: 250,
+      },
+    ];
+
+    const torqueConfig = {
+      unpredictable: true,
+      initialCooldown: 1.5,
+      cooldownMin: 1.1,
+      cooldownMax: 1.85,
+      warningDuration: 1.25,
+      surgeDuration: 0.85,
+      initialImpulse: 230,
+      surgeForce: 540,
+      zones: [
+        {
+          id: 'master-north',
+          label: 'NORTH CROWN SPIKE',
+          x: 76,
+          y: 112,
+          width: 1128,
+          height: 170,
+          dirX: -1,
+          dirY: 0.3,
+        },
+        {
+          id: 'master-south',
+          label: 'SOUTH CROWN SPIKE',
+          x: 76,
+          y: 468,
+          width: 1128,
+          height: 170,
+          dirX: 1,
+          dirY: -0.3,
+        },
+        {
+          id: 'master-west',
+          label: 'WEST BASTION SHEAR',
+          x: 76,
+          y: 102,
+          width: 224,
+          height: 548,
+          dirX: 0.25,
+          dirY: -1,
+        },
+        {
+          id: 'master-east',
+          label: 'EAST BASTION SHEAR',
+          x: 980,
+          y: 102,
+          width: 224,
+          height: 548,
+          dirX: -0.25,
+          dirY: 1,
+        },
+      ],
+    };
+
+    const resonanceConfig = {
+      duration: 24.0,
+      bonusOnBridge: 7.5,
+    };
+
+    return {
+      levelId: 5,
+      chamberBounds,
+      decks,
+      chasms,
+      coils,
+      obstacles,
+      blocks,
+      theodolite,
+      targetBridges: 6,
+      sequenceStages,
+      activeSequenceStage: 1,
+      torqueConfig,
+      torqueHazard: null,
+      rotatingConfig,
+      rotatingHazards: [],
+      resonanceConfig,
+      resonanceWindow: null,
+      bridges: [],
+      repulsions: [],
+      misalignments: [],
+      occlusions: [],
+      sequenceBlocked: [],
+      bridgeSummary: null,
+      elapsed: 0,
+    };
+  }
+
   function createLevelArena(levelId = 1) {
     if (levelId === 2) return createLevel2Arena();
     if (levelId === 3) return createLevel3Arena();
     if (levelId === 4) return createLevel4Arena();
+    if (levelId === 5) return createLevel5Arena();
     return createLevel1Arena();
   }
 
@@ -645,5 +951,6 @@
   Dynamo.createLevel2Arena = createLevel2Arena;
   Dynamo.createLevel3Arena = createLevel3Arena;
   Dynamo.createLevel4Arena = createLevel4Arena;
+  Dynamo.createLevel5Arena = createLevel5Arena;
   Dynamo.createLevelArena = createLevelArena;
 })(window);

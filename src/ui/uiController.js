@@ -272,10 +272,24 @@
       this._els.levelGuideText.textContent = String(text);
     }
 
-    setLevelCompleteStats({ kicker = 'CHAMBER 01 // CALIBRATION', time = '00:00', bridges = '2 / 2' } = {}) {
+    setLevelCompleteStats({
+      kicker = 'CHAMBER 01 // CALIBRATION',
+      title = 'LEVEL COMPLETE',
+      subtitle = 'Laser bridges stabilized across the turbine chasm.',
+      time = '00:00',
+      bridges = '2 / 2',
+      nextLabel = 'NEXT LEVEL',
+    } = {}) {
       this._els.completeKicker.textContent = String(kicker);
+      if (this._els.completeTitle) {
+        this._els.completeTitle.textContent = String(title);
+      }
+      if (this._els.completeSubtitle) {
+        this._els.completeSubtitle.textContent = String(subtitle);
+      }
       this._els.completeTime.textContent = String(time);
       this._els.completeBridges.textContent = String(bridges);
+      this._els.btnNextLevel.textContent = String(nextLabel);
     }
   }
 
