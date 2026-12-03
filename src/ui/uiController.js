@@ -27,6 +27,7 @@
       this._els.btnStart.addEventListener('click', this._onStart);
       this._els.btnHowToPlay.addEventListener('click', this._onHowToPlay);
       this._els.btnHowToBack.addEventListener('click', this._onHowToBack);
+      this._els.btnHowToStart.addEventListener('click', this._onStart);
       this._els.btnPause.addEventListener('click', this._onPause);
       this._els.btnResume.addEventListener('click', this._onResume);
       this._els.btnQuit.addEventListener('click', this._onQuit);
@@ -36,6 +37,7 @@
       this._els.btnStart.removeEventListener('click', this._onStart);
       this._els.btnHowToPlay.removeEventListener('click', this._onHowToPlay);
       this._els.btnHowToBack.removeEventListener('click', this._onHowToBack);
+      this._els.btnHowToStart.removeEventListener('click', this._onStart);
       this._els.btnPause.removeEventListener('click', this._onPause);
       this._els.btnResume.removeEventListener('click', this._onResume);
       this._els.btnQuit.removeEventListener('click', this._onQuit);

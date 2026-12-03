@@ -125,7 +125,8 @@ body {
 }
 
 .howto-panel {
-  width: min(520px, 92%);
+  width: min(880px, 95%);
+  padding: clamp(14px, 2.2vw, 24px) clamp(16px, 2.5vw, 28px);
 }
 
 /* Optical Theodolite Corner Brackets */
@@ -239,50 +240,186 @@ body {
   gap: 10px;
 }
 
-.howto-list {
-  list-style: none;
-  margin: clamp(16px, 2.2vw, 22px) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  text-align: left;
+.howto-header {
+  text-align: center;
 }
 
-.howto-item {
-  display: grid;
-  grid-template-columns: 88px 1fr;
-  align-items: baseline;
-  gap: 12px;
-  padding: 9px 12px;
-  background: rgba(16, 29, 40, 0.72);
-  border: 1px solid rgba(58, 89, 117, 0.45);
-  border-left: 2px solid var(--hydro-glow);
+.howto-header .panel-kicker {
+  margin-bottom: 4px;
+}
+
+.howto-objective {
+  margin: clamp(8px, 1.1vw, 12px) auto 0;
+  padding: 7px 14px;
+  max-width: 74ch;
+  font-size: clamp(10.5px, 1.15vw, 13px);
+  line-height: 1.4;
+  color: var(--text-primary);
+  background: rgba(12, 53, 71, 0.34);
+  border: 1px solid rgba(57, 213, 244, 0.25);
   border-radius: 3px;
 }
 
-.howto-key {
+.objective-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
   font-family: var(--font-mono);
-  font-size: clamp(10px, 1.1vw, 12px);
+  font-size: clamp(9px, 0.95vw, 11px);
   font-weight: 700;
   letter-spacing: 0.14em;
+  color: var(--pit-abyss);
+  background: var(--hydro-glow);
+  border-radius: 2px;
+  vertical-align: 1px;
+}
+
+.howto-grid {
+  margin-top: clamp(10px, 1.4vw, 16px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.2vw, 14px);
+  text-align: left;
+}
+
+.howto-card {
+  padding: clamp(8px, 1.1vw, 12px);
+  background: rgba(12, 24, 34, 0.8);
+  border: 1px solid rgba(58, 89, 117, 0.5);
+  border-top: 2px solid var(--steel-highlight);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+}
+
+.howto-illus {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.illus-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.howto-card-title {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.05vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.11em;
   color: var(--brass-bright);
 }
 
-.howto-desc {
-  font-size: clamp(11px, 1.25vw, 13px);
-  line-height: 1.4;
+.howto-card-text {
+  margin: 0;
+  font-size: clamp(10px, 1.05vw, 12px);
+  line-height: 1.38;
+  color: var(--text-muted);
+}
+
+.howto-card-text strong {
   color: var(--text-primary);
 }
 
-.howto-actions {
-  margin-top: clamp(18px, 2.4vw, 24px);
+/* Controls Strip & Keycap Buttons */
+.controls-strip {
+  margin-top: clamp(10px, 1.4vw, 14px);
+  padding: clamp(8px, 1.1vw, 11px) clamp(10px, 1.4vw, 16px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 12px);
+  background: rgba(8, 17, 26, 0.85);
+  border: 1px solid rgba(58, 89, 117, 0.45);
+  border-radius: 3px;
+}
+
+.control-group {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.control-keys {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.key-sep {
+  margin: 0 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 0.95vw, 11px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-primary);
+  background: linear-gradient(180deg, #21374a 0%, #152534 100%);
+  border: 1px solid var(--steel-highlight);
+  border-bottom: 3px solid #0d1822;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.keycap-wide {
+  min-width: 52px;
+  letter-spacing: 0.08em;
+}
+
+.mouse-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  font-family: var(--font-mono);
+  font-size: clamp(8.5px, 0.9vw, 10px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brass-bright);
+  background: rgba(122, 89, 35, 0.24);
+  border: 1px solid rgba(196, 147, 63, 0.65);
+  border-bottom: 3px solid rgba(92, 66, 22, 0.9);
+  border-radius: 10px 10px 4px 4px;
+}
+
+.control-label {
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 0.95vw, 10.5px);
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.howto-actions {
+  margin-top: clamp(12px, 1.5vw, 18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
 }
 
 .howto-actions .arcade-btn {
-  min-width: 160px;
+  min-width: 170px;
 }
 
 /* Arcade Buttons */
@@ -422,11 +559,72 @@ body {
   }
 }
 
+.svg-float-block {
+  animation: blockSlide 2.6s ease-in-out infinite;
+}
+
+.svg-bridge-glow {
+  animation: bridgePulse 2.1s ease-in-out infinite;
+}
+
+.svg-backspin-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: backspinRotate 4.2s linear infinite reverse;
+}
+
+.svg-spike-pulse {
+  animation: spikeFlash 1.7s ease-in-out infinite;
+}
+
+@keyframes blockSlide {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes bridgePulse {
+  0%,
+  100% {
+    stroke-opacity: 0.2;
+  }
+  50% {
+    stroke-opacity: 0.5;
+  }
+}
+
+@keyframes backspinRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spikeFlash {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .arcade-panel,
   .game-title,
   .title-divider,
-  .arcade-btn-hero {
+  .arcade-btn-hero,
+  .svg-float-block,
+  .svg-bridge-glow,
+  .svg-backspin-ring,
+  .svg-spike-pulse {
     animation: none;
   }
 }

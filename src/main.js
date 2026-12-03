@@ -19,6 +19,7 @@
         btnStart: document.getElementById('btn-start'),
         btnHowToPlay: document.getElementById('btn-how-to-play'),
         btnHowToBack: document.getElementById('btn-howto-back'),
+        btnHowToStart: document.getElementById('btn-howto-start'),
         btnPause: document.getElementById('btn-pause'),
         btnResume: document.getElementById('btn-resume'),
         btnQuit: document.getElementById('btn-quit'),
