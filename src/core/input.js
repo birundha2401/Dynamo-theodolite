@@ -100,6 +100,12 @@
       };
     }
 
+    getMousePressPos() {
+      return this._pressPos
+        ? { x: this._pressPos.x, y: this._pressPos.y, inside: true }
+        : this.getPointer();
+    }
+
     endFrame() {
       this._keysPressed.clear();
       this._keysReleased.clear();
@@ -130,6 +136,7 @@
 
     _handleMouseDown(event) {
       this._updatePointerFromEvent(event, true);
+      this._pressPos = { x: this._pointer.x, y: this._pointer.y };
       if (!this._buttonsDown.has(event.button)) {
         this._buttonsDown.add(event.button);
         this._buttonsPressed.add(event.button);

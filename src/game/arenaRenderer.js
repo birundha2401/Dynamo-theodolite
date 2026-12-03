@@ -1,0 +1,496 @@
+(function (global) {
+  'use strict';
+
+  const Dynamo = (global.Dynamo = global.Dynamo || {});
+
+  /**
+   * Renders the Phase 6 core mechanics arena on top of the turbine pit backdrop:
+   * concrete turbine decks, chasm edges, flywheel-coil assemblies, laser bridges,
+   * same-polarity repulsion indicators, polarity blocks, and the player theodolite.
+   */
+  class ArenaRenderer {
+    constructor(theme) {
+      this._theme = theme;
+    }
+
+    render(ctx, arena) {
+      this._renderDecks(ctx, arena);
+      this._renderChasmPier(ctx, arena);
+      this._renderAlignmentFeedback(ctx, arena);
+      this._renderCoils(ctx, arena);
+      this._renderOpticalTether(ctx, arena);
+      this._renderBlocks(ctx, arena);
+      this._renderTheodolite(ctx, arena);
+    }
+
+    _renderDecks(ctx, arena) {
+      const t = this._theme;
+
+      for (const deck of arena.decks) {
+        ctx.save();
+
+        // Concrete deck slab
+        ctx.fillStyle = 'rgba(16, 29, 40, 0.88)';
+        ctx.fillRect(deck.x, deck.y, deck.width, deck.height);
+
+        // Subtle alignment reference grid inside the deck
+        ctx.strokeStyle = 'rgba(58, 89, 117, 0.16)';
+        ctx.lineWidth = 1;
+        const step = 44;
+        ctx.beginPath();
+        for (let gx = deck.x + step; gx < deck.x + deck.width; gx += step) {
+          ctx.moveTo(gx, deck.y);
+          ctx.lineTo(gx, deck.y + deck.height);
+        }
+        for (let gy = deck.y + step; gy < deck.y + deck.height; gy += step) {
+          ctx.moveTo(deck.x, gy);
+          ctx.lineTo(deck.x + deck.width, gy);
+        }
+        ctx.stroke();
+
+        // Outer structural steel deck frame
+        ctx.strokeStyle = t.steelTrim;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(deck.x, deck.y, deck.width, deck.height);
+
+        // Chasm-facing riveted coping rail
+        const edgeX = deck.id === 'left' ? deck.x + deck.width - 6 : deck.x;
+        ctx.fillStyle = '#23384c';
+        ctx.fillRect(edgeX, deck.y, 6, deck.height);
+        ctx.fillStyle = 'rgba(236, 193, 109, 0.45)';
+        for (let ry = deck.y + 18; ry < deck.y + deck.height - 10; ry += 32) {
+          ctx.beginPath();
+          ctx.arc(edgeX + 3, ry, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Subtle deck label in top corner
+        ctx.fillStyle = 'rgba(136, 164, 184, 0.42)';
+        ctx.font = '700 10px "Cascadia Mono", Consolas, monospace';
+        ctx.textAlign = deck.id === 'left' ? 'left' : 'right';
+        ctx.fillText(
+          deck.label,
+          deck.id === 'left' ? deck.x + 12 : deck.x + deck.width - 12,
+          deck.y + 18
+        );
+
+        ctx.restore();
+      }
+    }
+
+    _renderChasmPier(ctx, arena) {
+      for (const coil of arena.coils) {
+        if (!coil.isPier) continue;
+        const Draw = Dynamo.DrawPrimitives;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(coil.x, coil.y, coil.radius + 14, 0, Math.PI * 2);
+        ctx.fillStyle = '#12202d';
+        ctx.fill();
+        Draw.drawRing(ctx, coil.x, coil.y, coil.radius + 14, '#2a4359', 2);
+        Draw.drawRivetedRing(ctx, coil.x, coil.y, coil.radius + 8, 12, 1.8, 'rgba(136, 164, 184, 0.4)');
+        ctx.restore();
+      }
+    }
+
+    _renderCoils(ctx, arena) {
+      const Draw = Dynamo.DrawPrimitives;
+
+      for (const coil of arena.coils) {
+        const energy = coil.energyLevel;
+        ctx.save();
+        ctx.translate(coil.x, coil.y);
+
+        // Stator induction aura when energized by stable laser bridges
+        if (energy > 0.02) {
+          const auraGrad = ctx.createRadialGradient(0, 0, coil.radius * 0.4, 0, 0, coil.radius + 26);
+          auraGrad.addColorStop(0, `rgba(57, 213, 244, ${(0.24 * energy).toFixed(3)})`);
+          auraGrad.addColorStop(1, 'rgba(57, 213, 244, 0)');
+          ctx.fillStyle = auraGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, coil.radius + 26, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Outer cast-iron stator housing
+        ctx.beginPath();
+        ctx.arc(0, 0, coil.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#101d28';
+        ctx.fill();
+        Draw.drawRing(ctx, 0, 0, coil.radius, energy > 0.15 ? '#39d5f4' : '#3a5975', 2.2);
+
+        // 8 Copper electromagnetic coil windings around the rim
+        const windingCount = 8;
+        for (let i = 0; i < windingCount; i++) {
+          const a = (i / windingCount) * Math.PI * 2;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.fillStyle = energy > 0.25 ? '#d98c38' : '#8a5926';
+          ctx.strokeStyle = energy > 0.25 ? '#ecc16d' : '#573a19';
+          ctx.lineWidth = 1;
+          ctx.fillRect(coil.radius - 11, -4.5, 8, 9);
+          ctx.strokeRect(coil.radius - 11, -4.5, 8, 9);
+          ctx.restore();
+        }
+
+        // Rotating brass flywheel rotor
+        ctx.save();
+        ctx.rotate(coil.angle);
+        const rimR = coil.radius - 14;
+        Draw.drawRing(ctx, 0, 0, rimR, '#c4933f', 3);
+
+        ctx.strokeStyle = '#ecc16d';
+        ctx.lineWidth = 2.2;
+        for (let s = 0; s < 6; s++) {
+          const sa = (s / 6) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(sa) * 7, Math.sin(sa) * 7);
+          ctx.lineTo(Math.cos(sa) * rimR, Math.sin(sa) * rimR);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Center dynamo core cap
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fillStyle = energy > 0.2 ? '#39d5f4' : '#1b2e3f';
+        ctx.fill();
+        Draw.drawRing(ctx, 0, 0, 8, '#ecc16d', 1.5);
+
+        ctx.restore();
+      }
+    }
+
+    _renderAlignmentFeedback(ctx, arena) {
+      const time = arena.elapsed;
+
+      // 1. Stable Laser Bridges (Opposite Polarity)
+      for (const bridge of arena.bridges) {
+        const pulse = 0.78 + 0.22 * Math.sin(time * 7);
+
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        // Outer plasma glow
+        ctx.strokeStyle = `rgba(57, 213, 244, ${(0.28 * pulse).toFixed(3)})`;
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(bridge.x1, bridge.y1);
+        ctx.lineTo(bridge.x2, bridge.y2);
+        ctx.stroke();
+
+        // Mid beam
+        ctx.strokeStyle = 'rgba(57, 213, 244, 0.9)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(bridge.x1, bridge.y1);
+        ctx.lineTo(bridge.x2, bridge.y2);
+        ctx.stroke();
+
+        // Bright white-cyan core
+        ctx.strokeStyle = '#ecfcff';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(bridge.x1, bridge.y1);
+        ctx.lineTo(bridge.x2, bridge.y2);
+        ctx.stroke();
+
+        // Traveling directional energy pulses (+ toward -)
+        const sx = bridge.from.x < bridge.to.x ? bridge.x1 : bridge.x2;
+        const sy = bridge.from.x < bridge.to.x ? bridge.y1 : bridge.y2;
+        const ex = bridge.from.x < bridge.to.x ? bridge.x2 : bridge.x1;
+        const ey = bridge.from.x < bridge.to.x ? bridge.y2 : bridge.y1;
+
+        for (let k = 0; k < 3; k++) {
+          const t = (time * 0.85 + k / 3) % 1;
+          const px = sx + (ex - sx) * t;
+          const py = sy + (ey - sy) * t;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(px, py, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Terminal contact flares
+        for (const [fx, fy] of [[bridge.x1, bridge.y1], [bridge.x2, bridge.y2]]) {
+          ctx.fillStyle = 'rgba(155, 238, 255, 0.88)';
+          ctx.beginPath();
+          ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // 2. Same-Polarity Rejection Visuals (Unstable, never bridges)
+      for (const rep of arena.repulsions) {
+        const midX = (rep.x1 + rep.x2) * 0.5;
+        const midY = (rep.y1 + rep.y2) * 0.5;
+        const gap = 22;
+        const flicker = 0.55 + 0.45 * Math.abs(Math.sin(time * 11));
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 107, 74, ${flicker.toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 7]);
+        ctx.lineDashOffset = -time * 42;
+
+        // Left half stopping before repulsion gap
+        const dirX = rep.x2 >= rep.x1 ? 1 : -1;
+        const dirY = rep.y2 >= rep.y1 ? 1 : -1;
+        const isHoriz = Math.abs(rep.x2 - rep.x1) >= Math.abs(rep.y2 - rep.y1);
+
+        ctx.beginPath();
+        if (isHoriz) {
+          ctx.moveTo(rep.x1, rep.y1);
+          ctx.lineTo(midX - dirX * gap, midY);
+          ctx.moveTo(rep.x2, rep.y2);
+          ctx.lineTo(midX + dirX * gap, midY);
+        } else {
+          ctx.moveTo(rep.x1, rep.y1);
+          ctx.lineTo(midX, midY - dirY * gap);
+          ctx.moveTo(rep.x2, rep.y2);
+          ctx.lineTo(midX, midY + dirY * gap);
+        }
+        ctx.stroke();
+
+        // Central X repulsion badge
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(midX, midY, 13, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(36, 14, 14, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = '#ff6b4a';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(midX - 4.5, midY - 4.5);
+        ctx.lineTo(midX + 4.5, midY + 4.5);
+        ctx.moveTo(midX + 4.5, midY - 4.5);
+        ctx.lineTo(midX - 4.5, midY + 4.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Occluded Sightlines (Blocked by Flywheel-Coil or another Block)
+      for (const occ of arena.occlusions) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(236, 193, 109, 0.38)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(occ.x1, occ.y1);
+        ctx.lineTo(occ.hitX, occ.hitY);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(occ.hitX, occ.hitY, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _renderOpticalTether(ctx, arena) {
+      const theo = arena.theodolite;
+      if (!theo.selectedBlockId) return;
+      const blk = arena.blocks.find((b) => b.id === theo.selectedBlockId);
+      if (!blk) return;
+
+      const lensX = theo.x + Math.cos(theo.aimAngle) * (theo.radius + 4);
+      const lensY = theo.y + Math.sin(theo.aimAngle) * (theo.radius + 4);
+      const color = blk.polarity > 0 ? 'rgba(57, 213, 244, 0.72)' : 'rgba(236, 193, 109, 0.72)';
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = -arena.elapsed * 32;
+      ctx.beginPath();
+      ctx.moveTo(lensX, lensY);
+      ctx.lineTo(blk.x, blk.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _renderBlocks(ctx, arena) {
+      const theo = arena.theodolite;
+
+      for (const blk of arena.blocks) {
+        const isPos = blk.polarity === Dynamo.POLARITY.POSITIVE;
+        const isSelected = blk.id === theo.selectedBlockId;
+        const isHovered = blk.id === theo.hoveredBlockId;
+
+        const halfW = blk.width * 0.5;
+        const halfH = blk.height * 0.5;
+        const left = blk.x - halfW;
+        const top = blk.y - halfH;
+
+        const primary = isPos ? '#39d5f4' : '#ecc16d';
+        const glyphColor = isPos ? '#9beeff' : '#ffe19e';
+        const bodyFill = isPos ? '#0f2838' : '#291f10';
+
+        ctx.save();
+
+        // Active bridge or selection halo
+        if (blk.bridged || isSelected) {
+          ctx.shadowColor = primary;
+          ctx.shadowBlur = isSelected ? 16 : 12;
+        }
+
+        // Main block body
+        ctx.fillStyle = bodyFill;
+        ctx.fillRect(left, top, blk.width, blk.height);
+
+        ctx.shadowBlur = 0;
+
+        // Polarity border
+        ctx.strokeStyle = blk.repelling ? '#ff6b4a' : primary;
+        ctx.lineWidth = isSelected ? 2.5 : 1.8;
+        ctx.strokeRect(left, top, blk.width, blk.height);
+
+        // Distinct visual polarity corner indicators:
+        // Positive (+) has outward bright studs; Negative (-) has dark recessed notches
+        ctx.fillStyle = primary;
+        if (isPos) {
+          ctx.fillRect(left - 2, top - 2, 7, 7);
+          ctx.fillRect(left + blk.width - 5, top - 2, 7, 7);
+          ctx.fillRect(left - 2, top + blk.height - 5, 7, 7);
+          ctx.fillRect(left + blk.width - 5, top + blk.height - 5, 7, 7);
+        } else {
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(left + 4, top + 4, blk.width - 8, blk.height - 8);
+        }
+
+        // Center polarity badge & crisp + / - glyph
+        ctx.beginPath();
+        ctx.arc(blk.x, blk.y - 2, 13, 0, Math.PI * 2);
+        ctx.fillStyle = isPos ? 'rgba(57, 213, 244, 0.16)' : 'rgba(236, 193, 109, 0.16)';
+        ctx.fill();
+
+        ctx.strokeStyle = glyphColor;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(blk.x - 6, blk.y - 2);
+        ctx.lineTo(blk.x + 6, blk.y - 2);
+        if (isPos) {
+          ctx.moveTo(blk.x, blk.y - 8);
+          ctx.lineTo(blk.x, blk.y + 4);
+        }
+        ctx.stroke();
+
+        // Micro polarity text indicator for instant readability
+        ctx.fillStyle = glyphColor;
+        ctx.font = '700 8.5px "Cascadia Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(isPos ? 'POS' : 'NEG', blk.x, top + blk.height - 6);
+
+        // Hover or selection reticle corners
+        if (isHovered || isSelected) {
+          const pad = isSelected ? 6 : 4;
+          const len = 8;
+          ctx.strokeStyle = isSelected ? '#ffffff' : 'rgba(230, 241, 247, 0.72)';
+          ctx.lineWidth = 1.6;
+          this._strokeCornerBrackets(
+            ctx,
+            left - pad,
+            top - pad,
+            blk.width + pad * 2,
+            blk.height + pad * 2,
+            len
+          );
+        }
+
+        ctx.restore();
+      }
+    }
+
+    _renderTheodolite(ctx, arena) {
+      const theo = arena.theodolite;
+      const Draw = Dynamo.DrawPrimitives;
+
+      ctx.save();
+      ctx.translate(theo.x, theo.y);
+
+      // Subtle surveyor chassis shadow
+      ctx.beginPath();
+      ctx.arc(0, 0, theo.radius + 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(4, 9, 14, 0.65)';
+      ctx.fill();
+
+      // Base ring & brass bezel
+      ctx.beginPath();
+      ctx.arc(0, 0, theo.radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#152534';
+      ctx.fill();
+      Draw.drawRing(ctx, 0, 0, theo.radius, '#ecc16d', 2.2);
+      Draw.drawRing(ctx, 0, 0, theo.radius - 5, 'rgba(57, 213, 244, 0.38)', 1);
+
+      // Rotating optical theodolite barrel & sightline
+      ctx.rotate(theo.aimAngle);
+
+      // Short optical sightline when idle
+      if (!theo.selectedBlockId) {
+        ctx.strokeStyle = 'rgba(57, 213, 244, 0.25)';
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.moveTo(theo.radius + 6, 0);
+        ctx.lineTo(theo.radius + 58, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Brass telescope housing
+      ctx.fillStyle = '#c4933f';
+      ctx.strokeStyle = '#ffe19e';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-4, -5.5, theo.radius + 7, 11);
+      ctx.strokeRect(-4, -5.5, theo.radius + 7, 11);
+
+      // Objective optical lens at barrel tip
+      ctx.beginPath();
+      ctx.arc(theo.radius + 3, 0, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#9beeff';
+      ctx.fill();
+
+      // Central azimuth pivot cap
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#0d1924';
+      ctx.fill();
+      Draw.drawRing(ctx, 0, 0, 7, '#ecc16d', 1.6);
+
+      ctx.restore();
+    }
+
+    _strokeCornerBrackets(ctx, x, y, w, h, len) {
+      ctx.beginPath();
+      // Top-left
+      ctx.moveTo(x, y + len);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + len, y);
+      // Top-right
+      ctx.moveTo(x + w - len, y);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x + w, y + len);
+      // Bottom-left
+      ctx.moveTo(x, y + h - len);
+      ctx.lineTo(x, y + h);
+      ctx.lineTo(x + len, y + h);
+      // Bottom-right
+      ctx.moveTo(x + w - len, y + h);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x + w, y + h - len);
+      ctx.stroke();
+    }
+  }
+
+  Dynamo.ArenaRenderer = ArenaRenderer;
+})(window);
+

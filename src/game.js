@@ -32,6 +32,9 @@
       );
       this.progression = new Dynamo.ProgressionManager();
       this.activeLevelId = 1;
+      this.mechanics = new Dynamo.MechanicsSystem();
+      this.arenaRenderer = new Dynamo.ArenaRenderer(C.THEME);
+      this._lastOutputText = '';
       this.stateManager = new Dynamo.StateManager(this.events);
       this.ui = new Dynamo.UIController(dom.ui, {
         onStart: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
@@ -100,23 +103,29 @@
       });
 
       this.stateManager.register(STATES.ACTIVE, {
-        enter: (_prev, params) => {
-          const requestedId = (params && params.levelId) || this.activeLevelId || 1;
-          this.activeLevelId = this.progression.isUnlocked(requestedId) ? requestedId : 1;
-          const level = this.progression.getLevel(this.activeLevelId);
-          this.ui.setHudReadouts({
-            chamber: level ? `${level.code} · ${level.name}` : '--',
-            output: '000000',
-          });
+        enter: (prev, params) => {
+          if (prev !== STATES.PAUSED) {
+            const requestedId = (params && params.levelId) || this.activeLevelId || 1;
+            this.activeLevelId = this.progression.isUnlocked(requestedId) ? requestedId : 1;
+            this.mechanics.reset();
+            this._lastOutputText = '';
+          }
+          this._syncActiveHud();
+        },
+        exit: () => {
+          this.mechanics.releaseGrab();
         },
         update: (dt) => {
           this.backdrop.update(dt);
+          this.mechanics.update(dt, this.input);
+          this._syncActiveHud();
           if (this.input.wasKeyPressed('Escape') || this.input.wasKeyPressed('KeyP')) {
             this.stateManager.transition(STATES.PAUSED);
           }
         },
         render: (ctx) => {
           this.backdrop.render(ctx);
+          this.arenaRenderer.render(ctx, this.mechanics.arena);
         },
       });
 
@@ -128,6 +137,7 @@
         },
         render: (ctx) => {
           this.backdrop.render(ctx);
+          this.arenaRenderer.render(ctx, this.mechanics.arena);
         },
       });
     }
@@ -149,6 +159,17 @@
     startLevel(levelId) {
       if (!this.progression.isUnlocked(levelId)) return false;
       return this.stateManager.transition(Dynamo.CONFIG.STATES.ACTIVE, { levelId });
+    }
+
+    _syncActiveHud() {
+      const level = this.progression.getLevel(this.activeLevelId);
+      const chamber = level ? `${level.code} · ${level.name}` : '--';
+      const watts = this.mechanics.arena.bridges.length * 250;
+      const output = String(watts).padStart(6, '0');
+      if (output !== this._lastOutputText) {
+        this._lastOutputText = output;
+        this.ui.setHudReadouts({ chamber, output });
+      }
     }
 
     destroy() {
