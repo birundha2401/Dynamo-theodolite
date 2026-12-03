@@ -277,7 +277,8 @@
 
     setHudReadouts({
       chamber = '--',
-      time = '00:00',
+      time = '02:00',
+      timeTone = 'normal',
       bridges = '0 / 2',
       progressPct = 0,
       seqEnabled = false,
@@ -285,6 +286,8 @@
       windowEnabled = false,
       windowLabel = '20.0s',
       windowTone = 'idle',
+      polarityLabel = 'NONE',
+      polarityTone = 'idle',
       linkLabel = 'STANDBY',
       linkTone = 'idle',
       torqueEnabled = false,
@@ -296,6 +299,8 @@
     } = {}) {
       this._els.hudChamber.textContent = String(chamber);
       this._els.hudTime.textContent = String(time);
+      this._els.hudTime.className =
+        timeTone && timeTone !== 'normal' ? `hud-value is-${timeTone}` : 'hud-value';
       this._els.hudBridges.textContent = String(bridges);
       this._els.hudProgressFill.style.width = `${Math.max(0, Math.min(100, progressPct))}%`;
 
@@ -308,6 +313,11 @@
       if (windowEnabled) {
         this._els.hudWindowValue.textContent = String(windowLabel);
         this._els.hudWindowValue.className = `hud-status is-${windowTone}`;
+      }
+
+      if (this._els.hudPolarityValue) {
+        this._els.hudPolarityValue.textContent = String(polarityLabel);
+        this._els.hudPolarityValue.className = `hud-status is-${polarityTone}`;
       }
 
       const statusEl = this._els.hudLinkStatus;

@@ -474,7 +474,7 @@
           activeCount,
           targetCount,
           justCompleted,
-          label: justCompleted ? 'BRIDGE LOCKED' : `${activeCount}/${targetCount} LOCKED`,
+          label: justCompleted ? 'BRIDGE LOCKED' : 'ACTIVE',
         };
       }
 

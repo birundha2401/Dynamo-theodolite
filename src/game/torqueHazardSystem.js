@@ -43,10 +43,11 @@
           : 0;
 
       if (this.phase === HAZARD_PHASE.WARNING) {
-        return { enabled: true, phase: this.phase, label: 'SPIKE WARNING', tone: 'warn', progress };
+        const rem = Math.max(0, this.phaseTimer).toFixed(1);
+        return { enabled: true, phase: this.phase, label: `WARN ${rem}s`, tone: 'warn', progress };
       }
       if (this.phase === HAZARD_PHASE.ACTIVE) {
-        return { enabled: true, phase: this.phase, label: 'BACKSPIN SURGE', tone: 'failed', progress };
+        return { enabled: true, phase: this.phase, label: 'SURGE ACTIVE', tone: 'failed', progress };
       }
       return { enabled: true, phase: this.phase, label: 'CALM', tone: 'idle', progress };
     }

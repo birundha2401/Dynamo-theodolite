@@ -457,9 +457,11 @@
       const summary = arena.bridgeSummary;
       const torque = this.mechanics.torqueSystem.getStatus();
 
-      const chamber = level ? `${level.code} · ${level.name}` : '--';
+      const chamber = level ? `LVL ${level.code} · ${level.name}` : '--';
       const timeLimit = arena.timeLimitSeconds || 120;
-      const time = `${formatDuration(this.levelTimer)} / ${formatDuration(timeLimit)}`;
+      const remainingSec = Math.max(0, timeLimit - this.levelTimer);
+      const time = formatDuration(Math.ceil(remainingSec));
+      const timeTone = remainingSec <= 10 ? 'failed' : remainingSec <= 25 ? 'warn' : 'normal';
       const activeCount = arena.bridges.length;
       const targetCount = arena.targetBridges || 2;
       const bridges = `${activeCount} / ${targetCount}`;
@@ -487,6 +489,22 @@
         }
       }
 
+      const theo = arena.theodolite;
+      const polarityBlockId = theo.selectedBlockId || theo.hoveredBlockId || null;
+      const polarityBlock = polarityBlockId
+        ? arena.blocks.find((b) => b.id === polarityBlockId) || null
+        : null;
+      const polarityLabel = polarityBlock
+        ? polarityBlock.polarity > 0
+          ? '+ POS'
+          : '- NEG'
+        : 'NONE';
+      const polarityTone = polarityBlock
+        ? polarityBlock.polarity > 0
+          ? 'connected'
+          : 'brass'
+        : 'idle';
+
       let linkLabel = summary ? summary.label : 'STANDBY';
       let linkTone = summary ? summary.status : 'idle';
 
@@ -508,12 +526,13 @@
       const integrityTone =
         integrityVal <= 25 ? 'failed' : integrityVal <= 60 ? 'warn' : 'connected';
 
-      const sig = `${chamber}|${time}|${bridges}|${seqEnabled}|${seqLabel}|${windowEnabled}|${windowLabel}|${windowTone}|${linkLabel}|${linkTone}|${torque.enabled}|${torque.label}|${torque.tone}|${integrityEnabled}|${integrityLabel}|${integrityTone}`;
+      const sig = `${chamber}|${time}|${timeTone}|${bridges}|${seqEnabled}|${seqLabel}|${windowEnabled}|${windowLabel}|${windowTone}|${polarityLabel}|${polarityTone}|${linkLabel}|${linkTone}|${torque.enabled}|${torque.label}|${torque.tone}|${integrityEnabled}|${integrityLabel}|${integrityTone}`;
       if (sig !== this._lastHudSignature) {
         this._lastHudSignature = sig;
         this.ui.setHudReadouts({
           chamber,
           time,
+          timeTone,
           bridges,
           progressPct,
           seqEnabled,
@@ -521,6 +540,8 @@
           windowEnabled,
           windowLabel,
           windowTone,
+          polarityLabel,
+          polarityTone,
           linkLabel,
           linkTone,
           torqueEnabled: torque.enabled,

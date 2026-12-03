@@ -258,19 +258,21 @@
             >
               <div class="hud-readouts">
                 <div class="hud-cell">
-                  <span class="hud-label">CHAMBER</span>
+                  <span class="hud-label">LEVEL</span>
                   <span id="hud-chamber" class="hud-value">--</span>
                 </div>
                 <div class="hud-cell">
-                  <span class="hud-label">TIME</span>
-                  <span id="hud-time" class="hud-value">00:00</span>
+                  <span class="hud-label">TIME LEFT</span>
+                  <span id="hud-time" class="hud-value">02:00</span>
                 </div>
                 <div class="hud-cell hud-cell-progress">
                   <span class="hud-label">PROGRESS</span>
-                  <span id="hud-bridges" class="hud-value">0 / 2</span>
-                  <span class="hud-progress-track" aria-hidden="true">
-                    <span id="hud-progress-fill" class="hud-progress-fill"></span>
-                  </span>
+                  <div class="hud-progress-row">
+                    <span id="hud-bridges" class="hud-value">0 / 2</span>
+                    <span class="hud-progress-track" aria-hidden="true">
+                      <span id="hud-progress-fill" class="hud-progress-fill"></span>
+                    </span>
+                  </div>
                 </div>
                 <div id="hud-seq-cell" class="hud-cell" hidden>
                   <span class="hud-label">SEQ</span>
@@ -280,8 +282,12 @@
                   <span class="hud-label">WINDOW</span>
                   <span id="hud-window-value" class="hud-status is-idle">20.0s</span>
                 </div>
+                <div id="hud-polarity-cell" class="hud-cell">
+                  <span class="hud-label">POLARITY</span>
+                  <span id="hud-polarity-value" class="hud-status is-idle">NONE</span>
+                </div>
                 <div class="hud-cell">
-                  <span class="hud-label">LINK</span>
+                  <span class="hud-label">BRIDGE</span>
                   <span id="hud-link-status" class="hud-status is-idle">STANDBY</span>
                 </div>
                 <div id="hud-torque-cell" class="hud-cell" hidden>
