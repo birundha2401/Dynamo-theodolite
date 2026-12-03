@@ -225,6 +225,8 @@
       time = '00:00',
       bridges = '0 / 2',
       progressPct = 0,
+      seqEnabled = false,
+      seqLabel = '1 / 4',
       linkLabel = 'STANDBY',
       linkTone = 'idle',
       torqueEnabled = false,
@@ -235,6 +237,11 @@
       this._els.hudTime.textContent = String(time);
       this._els.hudBridges.textContent = String(bridges);
       this._els.hudProgressFill.style.width = `${Math.max(0, Math.min(100, progressPct))}%`;
+
+      this._els.hudSeqCell.hidden = !seqEnabled;
+      if (seqEnabled) {
+        this._els.hudSeqValue.textContent = String(seqLabel);
+      }
 
       const statusEl = this._els.hudLinkStatus;
       statusEl.textContent = String(linkLabel);

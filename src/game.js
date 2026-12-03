@@ -4,7 +4,7 @@
   const Dynamo = (global.Dynamo = global.Dynamo || {});
 
   const STABILIZE_HOLD_SECONDS = 0.35;
-  const MAX_PLAYABLE_LEVEL = 2;
+  const MAX_PLAYABLE_LEVEL = 3;
 
   function formatDuration(seconds) {
     const whole = Math.max(0, Math.floor(seconds));
@@ -255,6 +255,11 @@
       const bridges = `${activeCount} / ${targetCount}`;
       const progressPct = (activeCount / targetCount) * 100;
 
+      const seqEnabled = Array.isArray(arena.sequenceStages) && arena.sequenceStages.length > 0;
+      const seqLabel = seqEnabled
+        ? `${arena.activeSequenceStage || 1} / ${arena.sequenceStages.length}`
+        : '';
+
       let linkLabel = summary ? summary.label : 'STANDBY';
       let linkTone = summary ? summary.status : 'idle';
 
@@ -269,7 +274,7 @@
         linkTone = 'connected';
       }
 
-      const sig = `${chamber}|${time}|${bridges}|${linkLabel}|${linkTone}|${torque.enabled}|${torque.label}|${torque.tone}`;
+      const sig = `${chamber}|${time}|${bridges}|${seqEnabled}|${seqLabel}|${linkLabel}|${linkTone}|${torque.enabled}|${torque.label}|${torque.tone}`;
       if (sig !== this._lastHudSignature) {
         this._lastHudSignature = sig;
         this.ui.setHudReadouts({
@@ -277,6 +282,8 @@
           time,
           bridges,
           progressPct,
+          seqEnabled,
+          seqLabel,
           linkLabel,
           linkTone,
           torqueEnabled: torque.enabled,
@@ -329,6 +336,30 @@
           }
         } else {
           text = `Build ${targetCount} bridges across both chasms. Bridged blocks resist backspin spikes!`;
+        }
+      } else if (this.activeLevelId === 3) {
+        const nextStage = arena.activeSequenceStage || 1;
+        if (activeCount >= targetCount) {
+          text = '4 / 4 reactor sequence bridges aligned — stabilizing split core...';
+        } else if (torque.phase === Dynamo.HAZARD_PHASE.WARNING) {
+          text = 'TORQUE WARNING! Backspin interruption incoming — protect unbridged blocks.';
+        } else if (torque.phase === Dynamo.HAZARD_PHASE.ACTIVE) {
+          text = 'BACKSPIN SURGE! Unbridged movable blocks inside the surge are displaced.';
+        } else if (summary && summary.status === 'failed') {
+          if (summary.reason === Dynamo.BRIDGE_FAILURE.OUT_OF_SEQUENCE) {
+            text = `Sequence locked! Activate Stage ${nextStage} before later reactor links.`;
+          } else if (summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY) {
+            text = 'Same polarity repels! Pair + and - across the highlighted chasm.';
+          } else if (summary.reason === Dynamo.BRIDGE_FAILURE.BLOCKED) {
+            text = 'Path obstructed by reactor hub or baffle — route around obstacles.';
+          } else {
+            text = 'Almost straight — align the opposite poles cleanly across the chasm.';
+          }
+        } else {
+          const seqInfo = arena.sequenceStages?.find((s) => s.stage === nextStage);
+          text = seqInfo
+            ? `Sequence Stage ${nextStage} / 4 (${seqInfo.label}): align + and - across the chasm.`
+            : 'Complete all 4 reactor bridges in sequence.';
         }
       }
 

@@ -7,6 +7,7 @@
     SAME_POLARITY: 'SAME_POLARITY',
     MISALIGNED: 'MISALIGNED',
     BLOCKED: 'BLOCKED',
+    OUT_OF_SEQUENCE: 'OUT_OF_SEQUENCE',
   });
 
   /**
@@ -52,13 +53,16 @@
       arena.repulsions = [];
       arena.misalignments = [];
       arena.occlusions = [];
+      arena.sequenceBlocked = [];
 
       for (const blk of arena.blocks) {
         blk.bridged = false;
         blk.repelling = false;
         blk.misaligned = false;
+        blk.outOfSequence = false;
       }
 
+      const validCandidates = [];
       const nextActiveKeys = new Set();
       const newlyCompleted = [];
 
@@ -135,17 +139,9 @@
             continue;
           }
 
-          // Rule 2: Opposite polarity creates stable bridge; same polarity fails
+          // Rule 2: Opposite polarity forms candidate; same polarity repels
           if (b1.polarity !== b2.polarity) {
-            b1.bridged = true;
-            b2.bridged = true;
-            nextActiveKeys.add(pairKey);
-
-            if (!this._activeKeys.has(pairKey)) {
-              this._flashTimers.set(pairKey, 0.75);
-            }
-
-            const bridge = {
+            validCandidates.push({
               pairKey,
               from: b1.polarity > 0 ? b1 : b2,
               to: b1.polarity > 0 ? b2 : b1,
@@ -154,13 +150,7 @@
               x2: candidate.x2,
               y2: candidate.y2,
               axis: candidate.axis,
-              completionFlash: Math.max(0, (this._flashTimers.get(pairKey) || 0) / 0.75),
-            };
-            arena.bridges.push(bridge);
-
-            if (!this._activeKeys.has(pairKey)) {
-              newlyCompleted.push(bridge);
-            }
+            });
           } else {
             b1.repelling = true;
             b2.repelling = true;
@@ -175,6 +165,65 @@
               polarity: b1.polarity,
             });
           }
+        }
+      }
+
+      // Enforce ordered sequence if arena.sequenceStages is configured
+      if (Array.isArray(arena.sequenceStages) && arena.sequenceStages.length > 0) {
+        const stages = arena.sequenceStages;
+        const usedKeys = new Set();
+        const usedBlockIds = new Set();
+        let chainIntact = true;
+        let nextRequiredStage = stages[stages.length - 1].stage + 1;
+
+        for (const seq of stages) {
+          const match = validCandidates.find(
+            (cand) =>
+              !usedBlockIds.has(cand.from.id) &&
+              !usedBlockIds.has(cand.to.id) &&
+              ((cand.from.deckId === seq.deckA && cand.to.deckId === seq.deckB) ||
+                (cand.from.deckId === seq.deckB && cand.to.deckId === seq.deckA))
+          );
+
+          if (chainIntact && match) {
+            usedKeys.add(match.pairKey);
+            usedBlockIds.add(match.from.id);
+            usedBlockIds.add(match.to.id);
+            this._activateBridge(arena, match, nextActiveKeys, newlyCompleted, seq.stage);
+          } else {
+            if (chainIntact) {
+              chainIntact = false;
+              nextRequiredStage = seq.stage;
+            }
+            if (match) {
+              usedKeys.add(match.pairKey);
+              match.from.outOfSequence = true;
+              match.to.outOfSequence = true;
+              arena.sequenceBlocked.push({
+                ...match,
+                stage: seq.stage,
+                requiredStage: nextRequiredStage,
+              });
+            }
+          }
+        }
+
+        // Any valid alignment not matching an active stage is also sequence-blocked
+        for (const cand of validCandidates) {
+          if (usedKeys.has(cand.pairKey)) continue;
+          cand.from.outOfSequence = true;
+          cand.to.outOfSequence = true;
+          arena.sequenceBlocked.push({
+            ...cand,
+            stage: null,
+            requiredStage: nextRequiredStage,
+          });
+        }
+
+        arena.activeSequenceStage = Math.min(nextRequiredStage, stages.length);
+      } else {
+        for (const cand of validCandidates) {
+          this._activateBridge(arena, cand, nextActiveKeys, newlyCompleted, null);
         }
       }
 
@@ -213,6 +262,27 @@
       }
 
       return summary;
+    }
+
+    _activateBridge(arena, cand, nextActiveKeys, newlyCompleted, stage) {
+      cand.from.bridged = true;
+      cand.to.bridged = true;
+      nextActiveKeys.add(cand.pairKey);
+
+      if (!this._activeKeys.has(cand.pairKey)) {
+        this._flashTimers.set(cand.pairKey, 0.75);
+      }
+
+      const bridge = {
+        ...cand,
+        stage,
+        completionFlash: Math.max(0, (this._flashTimers.get(cand.pairKey) || 0) / 0.75),
+      };
+      arena.bridges.push(bridge);
+
+      if (!this._activeKeys.has(cand.pairKey)) {
+        newlyCompleted.push(bridge);
+      }
     }
 
     _classifyPairGeometry(b1, b2) {
@@ -306,6 +376,13 @@
         }
       }
 
+      for (const obs of arena.obstacles || []) {
+        const t = Collision.segmentRectHit(x1, y1, x2, y2, obs);
+        if (t !== null && (earliestHitT === null || t < earliestHitT)) {
+          earliestHitT = t;
+        }
+      }
+
       for (const other of arena.blocks) {
         if (other.id === blockA.id || other.id === blockB.id) continue;
         const t = Collision.segmentRectHit(x1, y1, x2, y2, other);
@@ -329,6 +406,17 @@
           targetCount,
           justCompleted,
           label: 'SAME POLARITY',
+        };
+      }
+
+      if (arena.sequenceBlocked && arena.sequenceBlocked.length > 0 && activeCount < targetCount) {
+        return {
+          status: 'failed',
+          reason: FAILURE_REASON.OUT_OF_SEQUENCE,
+          activeCount,
+          targetCount,
+          justCompleted,
+          label: 'SEQ LOCK',
         };
       }
 

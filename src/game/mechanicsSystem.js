@@ -111,6 +111,7 @@
       if (!pointer.inside) return;
 
       for (const block of this.arena.blocks) {
+        if (block.anchored) continue;
         if (Collision.pointInRect(pointer.x, pointer.y, block, 4)) {
           theo.hoveredBlockId = block.id;
           break;
@@ -127,11 +128,12 @@
         this.releaseGrab();
       }
 
-      // Mouse press grabs hovered block (use exact mousedown coordinates)
+      // Mouse press grabs hovered movable block (use exact mousedown coordinates)
       const pressPos = input.getMousePressPos ? input.getMousePressPos() : pointer;
       if (input.wasMousePressed(0) && pressPos.inside) {
         let clickedBlock = null;
         for (const block of this.arena.blocks) {
+          if (block.anchored) continue;
           if (Collision.pointInRect(pressPos.x, pressPos.y, block, 4)) {
             clickedBlock = block;
             break;
@@ -164,9 +166,9 @@
         }
       }
 
-      // Tab cycles keyboard selection cleanly
+      // Tab cycles keyboard selection cleanly among movable blocks
       if (input.wasKeyPressed('Tab') && theo.grabMode !== 'mouse') {
-        const blocks = this.arena.blocks;
+        const blocks = this.arena.blocks.filter((b) => !b.anchored);
         if (blocks.length > 0) {
           const curIdx = blocks.findIndex((b) => b.id === theo.selectedBlockId);
           const nextBlock = blocks[(curIdx + 1) % blocks.length];
@@ -181,13 +183,15 @@
     _findBestKeyboardTarget() {
       const theo = this.arena.theodolite;
       if (theo.hoveredBlockId) {
-        return this._getBlockById(theo.hoveredBlockId);
+        const hovered = this._getBlockById(theo.hoveredBlockId);
+        if (hovered && !hovered.anchored) return hovered;
       }
 
       let best = null;
       let bestScore = Infinity;
 
       for (const block of this.arena.blocks) {
+        if (block.anchored) continue;
         const dist = Math.hypot(block.x - theo.x, block.y - theo.y);
         if (dist > KEYBOARD_GRAB_RANGE) continue;
         const angleToBlock = Math.atan2(block.y - theo.y, block.x - theo.x);
@@ -202,10 +206,11 @@
         }
       }
 
-      // Fallback to nearest block if player is across the wide chasm
+      // Fallback to nearest movable block if player is across the wide chasm
       if (!best) {
         let minDist = Infinity;
         for (const block of this.arena.blocks) {
+          if (block.anchored) continue;
           const dist = Math.hypot(block.x - theo.x, block.y - theo.y);
           if (dist < minDist) {
             minDist = dist;
@@ -331,15 +336,41 @@
       }
     }
 
+    _clampBlockConstraints(blk) {
+      if (blk.anchored) {
+        blk.x = blk.homeX;
+        blk.y = blk.homeY;
+        blk.vx = 0;
+        blk.vy = 0;
+        return;
+      }
+      if (blk.railAxis === 'x') {
+        blk.y = blk.homeY;
+        blk.vy = 0;
+        if (blk.railMin !== null) blk.x = Math.max(blk.railMin, blk.x);
+        if (blk.railMax !== null) blk.x = Math.min(blk.railMax, blk.x);
+      } else if (blk.railAxis === 'y') {
+        blk.x = blk.homeX;
+        blk.vx = 0;
+        if (blk.railMin !== null) blk.y = Math.max(blk.railMin, blk.y);
+        if (blk.railMax !== null) blk.y = Math.min(blk.railMax, blk.y);
+      }
+    }
+
     _resolveAllCollisions() {
       const { Collision } = Dynamo;
       const a = this.arena;
       const theo = a.theodolite;
 
-      // 1. Resolve Polarity Blocks against decks, coils, and other blocks
+      // 1. Resolve Polarity Blocks against constraints, decks, coils, baffles, and other blocks
       for (let pass = 0; pass < 3; pass++) {
         for (let i = 0; i < a.blocks.length; i++) {
           const blk = a.blocks[i];
+          if (blk.anchored) {
+            this._clampBlockConstraints(blk);
+            continue;
+          }
+
           const deck = this._getDeckById(blk.deckId);
           if (deck) Collision.clampRectToRect(blk, deck);
 
@@ -347,26 +378,34 @@
             Collision.resolveRectVsCircle(blk, coil);
           }
 
+          for (const obs of a.obstacles || []) {
+            Collision.resolveRectVsRect(blk, obs);
+          }
+
           for (let j = 0; j < a.blocks.length; j++) {
             if (i === j) continue;
             const other = a.blocks[j];
-            // Moving/selected block yields to stationary blocks first
+            // Moving/selected block yields to anchored/stationary blocks first
             const iSelected = blk.id === theo.selectedBlockId;
             const jSelected = other.id === theo.selectedBlockId;
-            if (iSelected || !jSelected) {
+            if (other.anchored || iSelected || !jSelected) {
               Collision.resolveRectVsRect(blk, other);
             }
           }
 
           if (deck) Collision.clampRectToRect(blk, deck);
+          this._clampBlockConstraints(blk);
         }
       }
 
-      // 2. Resolve Theodolite against chamber bounds, coils, and ungrabbed blocks
+      // 2. Resolve Theodolite against chamber bounds, coils, baffles, and ungrabbed blocks
       for (let pass = 0; pass < 2; pass++) {
         Collision.clampCircleToRect(theo, a.chamberBounds);
         for (const coil of a.coils) {
           Collision.resolveCircleVsCircle(theo, coil);
+        }
+        for (const obs of a.obstacles || []) {
+          Collision.resolveCircleVsRect(theo, obs);
         }
         for (const blk of a.blocks) {
           if (blk.id === theo.selectedBlockId) continue;

@@ -133,7 +133,7 @@
       // Ongoing backspin torque force during the active surge window
       const pushForce = this._config.surgeForce ?? 440;
       for (const blk of arena.blocks) {
-        if (!this._blockInZone(blk, z)) continue;
+        if (blk.anchored || !this._blockInZone(blk, z)) continue;
         // Stable bridged blocks (when not being moved) resist backspin disruption
         const isGrabbed = theo.selectedBlockId === blk.id;
         if (blk.bridged && !isGrabbed) continue;
@@ -143,15 +143,21 @@
           if (isGrabbed && mechanics) {
             mechanics.releaseGrab();
           }
-          blk.vx += z.dirX * (this._config.initialImpulse ?? 175);
-          blk.vy += z.dirY * (this._config.initialImpulse ?? 175);
+          const ix = blk.railAxis === 'y' ? 0 : z.dirX * (this._config.initialImpulse ?? 175);
+          const iy = blk.railAxis === 'x' ? 0 : z.dirY * (this._config.initialImpulse ?? 175);
+          blk.vx += ix;
+          blk.vy += iy;
         }
 
         blk.disruptTimer = Math.max(blk.disruptTimer || 0, 0.55);
-        blk.vx += z.dirX * pushForce * dt;
-        blk.vy += z.dirY * pushForce * dt;
-        blk.x += blk.vx * dt * 0.45;
-        blk.y += blk.vy * dt * 0.45;
+        if (blk.railAxis !== 'y') {
+          blk.vx += z.dirX * pushForce * dt;
+          blk.x += blk.vx * dt * 0.45;
+        }
+        if (blk.railAxis !== 'x') {
+          blk.vy += z.dirY * pushForce * dt;
+          blk.y += blk.vy * dt * 0.45;
+        }
       }
 
       // Gently shove theodolite if caught inside active torque surge
@@ -169,7 +175,7 @@
       const impulse = (this._config.initialImpulse ?? 175) * scale;
 
       for (const blk of arena.blocks) {
-        if (!this._blockInZone(blk, z)) continue;
+        if (blk.anchored || !this._blockInZone(blk, z)) continue;
         const isGrabbed = theo.selectedBlockId === blk.id;
         if (blk.bridged && !isGrabbed) continue;
 
@@ -178,8 +184,8 @@
           mechanics.releaseGrab();
         }
         blk.disruptTimer = Math.max(blk.disruptTimer || 0, 0.65);
-        blk.vx += z.dirX * impulse;
-        blk.vy += z.dirY * impulse;
+        if (blk.railAxis !== 'y') blk.vx += z.dirX * impulse;
+        if (blk.railAxis !== 'x') blk.vy += z.dirY * impulse;
       }
     }
 

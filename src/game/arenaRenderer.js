@@ -14,14 +14,42 @@
     }
 
     render(ctx, arena) {
+      this._renderSplitReactorAtmosphere(ctx, arena);
       this._renderDecks(ctx, arena);
+      this._renderRailsAndObstacles(ctx, arena);
       this._renderChasmPier(ctx, arena);
       this._renderTorqueHazard(ctx, arena);
       this._renderAlignmentFeedback(ctx, arena);
+      this._renderSequenceTarget(ctx, arena);
       this._renderCoils(ctx, arena);
       this._renderOpticalTether(ctx, arena);
       this._renderBlocks(ctx, arena);
       this._renderTheodolite(ctx, arena);
+    }
+
+    _renderSplitReactorAtmosphere(ctx, arena) {
+      if (arena.levelId !== 3) return;
+      const pulse = 0.5 + 0.5 * Math.sin(arena.elapsed * 2.2);
+
+      ctx.save();
+      // Split-reactor twin plasma core glow across intersecting cross-chasm
+      const coreGrad = ctx.createRadialGradient(640, 377, 24, 640, 377, 380);
+      coreGrad.addColorStop(0, `rgba(45, 212, 191, ${(0.18 + pulse * 0.08).toFixed(3)})`);
+      coreGrad.addColorStop(0.5, 'rgba(13, 74, 72, 0.14)');
+      coreGrad.addColorStop(1, 'rgba(6, 12, 18, 0)');
+      ctx.fillStyle = coreGrad;
+      ctx.fillRect(92, 112, 1096, 530);
+
+      // Etched split-reactor conduit lines along chasm centerlines
+      ctx.strokeStyle = `rgba(45, 212, 191, ${(0.14 + pulse * 0.1).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(640, 112);
+      ctx.lineTo(640, 642);
+      ctx.moveTo(92, 377);
+      ctx.lineTo(1188, 377);
+      ctx.stroke();
+      ctx.restore();
     }
 
     _renderDecks(ctx, arena) {
@@ -56,24 +84,46 @@
 
         // Chasm-facing riveted coping rails (any edge bordering a chasm)
         const deckRight = deck.x + deck.width;
+        const deckBottom = deck.y + deck.height;
         const touchesChasmLeft = arena.chasms.some(
-          (c) => Math.abs(c.x + c.width - deck.x) < 2
+          (c) => Math.abs(c.x + c.width - deck.x) < 2 && c.y < deckBottom && c.y + c.height > deck.y
         );
         const touchesChasmRight = arena.chasms.some(
-          (c) => Math.abs(c.x - deckRight) < 2
+          (c) => Math.abs(c.x - deckRight) < 2 && c.y < deckBottom && c.y + c.height > deck.y
+        );
+        const touchesChasmTop = arena.chasms.some(
+          (c) => Math.abs(c.y + c.height - deck.y) < 2 && c.x < deckRight && c.x + c.width > deck.x
+        );
+        const touchesChasmBottom = arena.chasms.some(
+          (c) => Math.abs(c.y - deckBottom) < 2 && c.x < deckRight && c.x + c.width > deck.x
         );
 
-        const railEdges = [];
-        if (touchesChasmLeft) railEdges.push(deck.x);
-        if (touchesChasmRight) railEdges.push(deckRight - 6);
+        const vertEdges = [];
+        if (touchesChasmLeft) vertEdges.push(deck.x);
+        if (touchesChasmRight) vertEdges.push(deckRight - 6);
 
-        for (const edgeX of railEdges) {
+        for (const edgeX of vertEdges) {
           ctx.fillStyle = '#23384c';
           ctx.fillRect(edgeX, deck.y, 6, deck.height);
           ctx.fillStyle = 'rgba(236, 193, 109, 0.45)';
-          for (let ry = deck.y + 18; ry < deck.y + deck.height - 10; ry += 32) {
+          for (let ry = deck.y + 18; ry < deckBottom - 10; ry += 32) {
             ctx.beginPath();
             ctx.arc(edgeX + 3, ry, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        const horizEdges = [];
+        if (touchesChasmTop) horizEdges.push(deck.y);
+        if (touchesChasmBottom) horizEdges.push(deckBottom - 6);
+
+        for (const edgeY of horizEdges) {
+          ctx.fillStyle = '#23384c';
+          ctx.fillRect(deck.x, edgeY, deck.width, 6);
+          ctx.fillStyle = 'rgba(236, 193, 109, 0.45)';
+          for (let rx = deck.x + 18; rx < deckRight - 10; rx += 32) {
+            ctx.beginPath();
+            ctx.arc(rx, edgeY + 3, 1.5, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -81,15 +131,70 @@
         // Subtle deck label in top corner
         ctx.fillStyle = 'rgba(136, 164, 184, 0.42)';
         ctx.font = '700 10px "Cascadia Mono", Consolas, monospace';
-        ctx.textAlign = deck.id === 'center' ? 'center' : deck.id === 'east' || deck.id === 'right' ? 'right' : 'left';
+        const isRight = deck.id === 'east' || deck.id === 'right' || deck.id === 'ne' || deck.id === 'se';
+        const isBottom = deck.id === 'sw' || deck.id === 'se';
+        ctx.textAlign = deck.id === 'center' ? 'center' : isRight ? 'right' : 'left';
         const labelX =
           deck.id === 'center'
             ? deck.x + deck.width * 0.5
-            : deck.id === 'east' || deck.id === 'right'
+            : isRight
             ? deck.x + deck.width - 12
             : deck.x + 12;
-        ctx.fillText(deck.label, labelX, deck.y + 18);
+        const labelY = isBottom ? deckBottom - 12 : deck.y + 18;
+        ctx.fillText(deck.label, labelX, labelY);
 
+        ctx.restore();
+      }
+    }
+
+    _renderRailsAndObstacles(ctx, arena) {
+      // Restricted slider rail tracks
+      for (const blk of arena.blocks) {
+        if (!blk.railAxis) continue;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(45, 212, 191, 0.34)';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (blk.railAxis === 'x') {
+          const minX = blk.railMin ?? blk.homeX - 80;
+          const maxX = blk.railMax ?? blk.homeX + 80;
+          ctx.moveTo(minX, blk.homeY);
+          ctx.lineTo(maxX, blk.homeY);
+        } else {
+          const minY = blk.railMin ?? blk.homeY - 80;
+          const maxY = blk.railMax ?? blk.homeY + 80;
+          ctx.moveTo(blk.homeX, minY);
+          ctx.lineTo(blk.homeX, maxY);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(155, 238, 255, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Solid Reactor Containment Baffles
+      for (const obs of arena.obstacles || []) {
+        const left = obs.x - obs.width * 0.5;
+        const top = obs.y - obs.height * 0.5;
+        ctx.save();
+        ctx.fillStyle = '#182532';
+        ctx.fillRect(left, top, obs.width, obs.height);
+        ctx.strokeStyle = '#57738d';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(left, top, obs.width, obs.height);
+
+        // Diagonal hazard stripes inside baffle
+        ctx.strokeStyle = 'rgba(236, 193, 109, 0.32)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let y = top + 12; y < top + obs.height - 4; y += 16) {
+          ctx.moveTo(left + 6, y);
+          ctx.lineTo(left + obs.width - 6, y - 8);
+        }
+        ctx.stroke();
         ctx.restore();
       }
     }
@@ -438,6 +543,57 @@
         ctx.stroke();
         ctx.restore();
       }
+
+      // 5. Out-of-Sequence Blocked Bridges (Level 3 sequence enforcement)
+      for (const seq of arena.sequenceBlocked || []) {
+        const midX = (seq.x1 + seq.x2) * 0.5;
+        const midY = (seq.y1 + seq.y2) * 0.5;
+        const flicker = 0.5 + 0.35 * Math.sin(time * 8);
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(192, 132, 252, ${flicker.toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(seq.x1, seq.y1);
+        ctx.lineTo(seq.x2, seq.y2);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(30, 16, 48, 0.92)';
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 1.3;
+        ctx.fillRect(midX - 66, midY - 11, 132, 22);
+        ctx.strokeRect(midX - 66, midY - 11, 132, 22);
+
+        ctx.fillStyle = '#e9d5ff';
+        ctx.font = '700 9px "Cascadia Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`SEQ LOCK: DO STAGE ${seq.requiredStage}`, midX, midY + 3);
+        ctx.restore();
+      }
+    }
+
+    _renderSequenceTarget(ctx, arena) {
+      if (!Array.isArray(arena.sequenceStages)) return;
+      if (arena.bridges.length >= arena.targetBridges) return;
+
+      const nextSeq = arena.sequenceStages.find((s) => s.stage === arena.activeSequenceStage);
+      if (!nextSeq) return;
+
+      const pulse = 0.6 + 0.4 * Math.sin(arena.elapsed * 5);
+      ctx.save();
+      ctx.fillStyle = `rgba(13, 52, 48, ${(0.85 * pulse).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(45, 212, 191, ${(0.65 + 0.35 * pulse).toFixed(3)})`;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(nextSeq.hintX - 58, nextSeq.hintY - 12, 116, 24);
+      ctx.strokeRect(nextSeq.hintX - 58, nextSeq.hintY - 12, 116, 24);
+
+      ctx.fillStyle = '#99f6e4';
+      ctx.font = '700 9.5px "Cascadia Mono", Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`NEXT · SEQ ${nextSeq.stage} (${nextSeq.label})`, nextSeq.hintX, nextSeq.hintY + 3);
+      ctx.restore();
     }
 
     _renderOpticalTether(ctx, arena) {
@@ -451,15 +607,23 @@
       const color = blk.polarity > 0 ? 'rgba(57, 213, 244, 0.72)' : 'rgba(236, 193, 109, 0.72)';
 
       ctx.save();
-      // Subtle horizontal optical sightline across the chamber from the held block
+      // Subtle optical sightline(s) across the chamber from the held block
       const minX = arena.chamberBounds.x + 12;
       const maxX = arena.chamberBounds.x + arena.chamberBounds.width - 12;
+      const minY = arena.chamberBounds.y + 12;
+      const maxY = arena.chamberBounds.y + arena.chamberBounds.height - 12;
       ctx.strokeStyle = blk.polarity > 0 ? 'rgba(57, 213, 244, 0.16)' : 'rgba(236, 193, 109, 0.16)';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 8]);
       ctx.beginPath();
-      ctx.moveTo(minX, blk.y);
-      ctx.lineTo(maxX, blk.y);
+      if (blk.railAxis !== 'x') {
+        ctx.moveTo(minX, blk.y);
+        ctx.lineTo(maxX, blk.y);
+      }
+      if (blk.railAxis !== 'y') {
+        ctx.moveTo(blk.x, minY);
+        ctx.lineTo(blk.x, maxY);
+      }
       ctx.stroke();
 
       ctx.strokeStyle = color;
@@ -504,16 +668,32 @@
 
         ctx.shadowBlur = 0;
 
-        // Polarity border (highlights orange-red if repelling or torque-disrupted)
+        // Polarity border (highlights orange-red if repelling/disrupted, violet if out of sequence)
         const disrupted = blk.disruptTimer > 0;
-        ctx.strokeStyle = blk.repelling || disrupted ? '#ff6b4a' : primary;
+        ctx.strokeStyle =
+          blk.repelling || disrupted
+            ? '#ff6b4a'
+            : blk.outOfSequence
+            ? '#c084fc'
+            : primary;
         ctx.lineWidth = isSelected || disrupted ? 2.5 : 1.8;
         ctx.strokeRect(left, top, blk.width, blk.height);
 
-        // Distinct visual polarity corner indicators:
-        // Positive (+) has outward bright studs; Negative (-) has dark recessed notches
+        // Anchored terminal rivets vs movable polarity corner indicators
         ctx.fillStyle = primary;
-        if (isPos) {
+        if (blk.anchored) {
+          ctx.fillStyle = '#ecc16d';
+          for (const [rx, ry] of [
+            [left + 5, top + 5],
+            [left + blk.width - 5, top + 5],
+            [left + 5, top + blk.height - 5],
+            [left + blk.width - 5, top + blk.height - 5],
+          ]) {
+            ctx.beginPath();
+            ctx.arc(rx, ry, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (isPos) {
           ctx.fillRect(left - 2, top - 2, 7, 7);
           ctx.fillRect(left + blk.width - 5, top - 2, 7, 7);
           ctx.fillRect(left - 2, top + blk.height - 5, 7, 7);
