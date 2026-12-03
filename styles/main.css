@@ -93,6 +93,7 @@ body {
 
 .screen[hidden],
 .hud-bar[hidden],
+.hud-cell[hidden],
 .arcade-panel[hidden],
 .level-guide[hidden] {
   display: none;

@@ -20,6 +20,8 @@
         hudBridges: document.getElementById('hud-bridges'),
         hudProgressFill: document.getElementById('hud-progress-fill'),
         hudLinkStatus: document.getElementById('hud-link-status'),
+        hudTorqueCell: document.getElementById('hud-torque-cell'),
+        hudTorqueStatus: document.getElementById('hud-torque-status'),
         levelGuide: document.getElementById('level-guide'),
         levelGuideText: document.getElementById('level-guide-text'),
         screenPause: document.getElementById('screen-pause'),

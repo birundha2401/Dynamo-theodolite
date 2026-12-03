@@ -227,6 +227,9 @@
       progressPct = 0,
       linkLabel = 'STANDBY',
       linkTone = 'idle',
+      torqueEnabled = false,
+      torqueLabel = 'CALM',
+      torqueTone = 'idle',
     } = {}) {
       this._els.hudChamber.textContent = String(chamber);
       this._els.hudTime.textContent = String(time);
@@ -236,6 +239,12 @@
       const statusEl = this._els.hudLinkStatus;
       statusEl.textContent = String(linkLabel);
       statusEl.className = `hud-status is-${linkTone}`;
+
+      this._els.hudTorqueCell.hidden = !torqueEnabled;
+      if (torqueEnabled) {
+        this._els.hudTorqueStatus.textContent = String(torqueLabel);
+        this._els.hudTorqueStatus.className = `hud-status is-${torqueTone}`;
+      }
     }
 
     setGuideText(text) {

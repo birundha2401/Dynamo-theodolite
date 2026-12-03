@@ -16,6 +16,7 @@
     render(ctx, arena) {
       this._renderDecks(ctx, arena);
       this._renderChasmPier(ctx, arena);
+      this._renderTorqueHazard(ctx, arena);
       this._renderAlignmentFeedback(ctx, arena);
       this._renderCoils(ctx, arena);
       this._renderOpticalTether(ctx, arena);
@@ -53,26 +54,41 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(deck.x, deck.y, deck.width, deck.height);
 
-        // Chasm-facing riveted coping rail
-        const edgeX = deck.id === 'left' ? deck.x + deck.width - 6 : deck.x;
-        ctx.fillStyle = '#23384c';
-        ctx.fillRect(edgeX, deck.y, 6, deck.height);
-        ctx.fillStyle = 'rgba(236, 193, 109, 0.45)';
-        for (let ry = deck.y + 18; ry < deck.y + deck.height - 10; ry += 32) {
-          ctx.beginPath();
-          ctx.arc(edgeX + 3, ry, 1.5, 0, Math.PI * 2);
-          ctx.fill();
+        // Chasm-facing riveted coping rails (any edge bordering a chasm)
+        const deckRight = deck.x + deck.width;
+        const touchesChasmLeft = arena.chasms.some(
+          (c) => Math.abs(c.x + c.width - deck.x) < 2
+        );
+        const touchesChasmRight = arena.chasms.some(
+          (c) => Math.abs(c.x - deckRight) < 2
+        );
+
+        const railEdges = [];
+        if (touchesChasmLeft) railEdges.push(deck.x);
+        if (touchesChasmRight) railEdges.push(deckRight - 6);
+
+        for (const edgeX of railEdges) {
+          ctx.fillStyle = '#23384c';
+          ctx.fillRect(edgeX, deck.y, 6, deck.height);
+          ctx.fillStyle = 'rgba(236, 193, 109, 0.45)';
+          for (let ry = deck.y + 18; ry < deck.y + deck.height - 10; ry += 32) {
+            ctx.beginPath();
+            ctx.arc(edgeX + 3, ry, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         // Subtle deck label in top corner
         ctx.fillStyle = 'rgba(136, 164, 184, 0.42)';
         ctx.font = '700 10px "Cascadia Mono", Consolas, monospace';
-        ctx.textAlign = deck.id === 'left' ? 'left' : 'right';
-        ctx.fillText(
-          deck.label,
-          deck.id === 'left' ? deck.x + 12 : deck.x + deck.width - 12,
-          deck.y + 18
-        );
+        ctx.textAlign = deck.id === 'center' ? 'center' : deck.id === 'east' || deck.id === 'right' ? 'right' : 'left';
+        const labelX =
+          deck.id === 'center'
+            ? deck.x + deck.width * 0.5
+            : deck.id === 'east' || deck.id === 'right'
+            ? deck.x + deck.width - 12
+            : deck.x + 12;
+        ctx.fillText(deck.label, labelX, deck.y + 18);
 
         ctx.restore();
       }
@@ -92,6 +108,88 @@
         Draw.drawRivetedRing(ctx, coil.x, coil.y, coil.radius + 8, 12, 1.8, 'rgba(136, 164, 184, 0.4)');
         ctx.restore();
       }
+    }
+
+    _renderTorqueHazard(ctx, arena) {
+      const hazard = arena.torqueHazard;
+      if (!hazard || !hazard.zone) return;
+
+      const z = hazard.zone;
+      const isActive = hazard.phase === Dynamo.HAZARD_PHASE.ACTIVE;
+      const time = arena.elapsed;
+      const midY = z.y + z.height * 0.5;
+
+      ctx.save();
+
+      if (isActive) {
+        const pulse = 0.72 + 0.28 * Math.sin(time * 24);
+        ctx.fillStyle = `rgba(255, 92, 58, ${(0.2 * pulse).toFixed(3)})`;
+        ctx.fillRect(z.x, z.y, z.width, z.height);
+
+        ctx.strokeStyle = 'rgba(255, 118, 82, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(z.x, z.y, z.width, z.height);
+
+        // Sweeping backspin shockwave chevrons
+        const dir = z.dirX >= 0 ? 1 : -1;
+        const spacing = 110;
+        const shift = ((time * 260 * dir) % spacing + spacing) % spacing;
+        ctx.strokeStyle = 'rgba(255, 179, 92, 0.75)';
+        ctx.lineWidth = 2.2;
+        for (let cx = z.x + shift; cx < z.x + z.width - 20; cx += spacing) {
+          ctx.beginPath();
+          ctx.moveTo(cx - dir * 10, midY - 14);
+          ctx.lineTo(cx + dir * 6, midY);
+          ctx.lineTo(cx - dir * 10, midY + 14);
+          ctx.stroke();
+        }
+
+        // Surge badge
+        ctx.fillStyle = 'rgba(48, 14, 12, 0.92)';
+        ctx.fillRect(z.x + z.width * 0.5 - 74, z.y + 6, 148, 20);
+        ctx.strokeStyle = '#ff6b4a';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(z.x + z.width * 0.5 - 74, z.y + 6, 148, 20);
+        ctx.fillStyle = '#ffb39f';
+        ctx.font = '700 10px "Cascadia Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('BACKSPIN SURGE', z.x + z.width * 0.5, z.y + 19);
+      } else {
+        // Telegraphed Warning Band
+        const blink = 0.55 + 0.45 * Math.sin(time * 10);
+        ctx.fillStyle = `rgba(245, 158, 11, ${(0.1 * blink).toFixed(3)})`;
+        ctx.fillRect(z.x, z.y, z.width, z.height);
+
+        ctx.strokeStyle = `rgba(245, 158, 11, ${(0.55 + 0.35 * blink).toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([10, 8]);
+        ctx.lineDashOffset = -time * 40;
+        ctx.strokeRect(z.x, z.y, z.width, z.height);
+        ctx.setLineDash([]);
+
+        // Warning countdown progress strip along top of zone
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+        ctx.fillRect(z.x, z.y, z.width, 4);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(z.x, z.y, z.width * hazard.progress, 4);
+
+        // Warning badge
+        ctx.fillStyle = 'rgba(38, 24, 6, 0.92)';
+        ctx.fillRect(z.x + z.width * 0.5 - 108, z.y + 8, 216, 20);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(z.x + z.width * 0.5 - 108, z.y + 8, 216, 20);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '700 10px "Cascadia Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          `TORQUE WARNING · ${hazard.remaining.toFixed(1)}s`,
+          z.x + z.width * 0.5,
+          z.y + 21
+        );
+      }
+
+      ctx.restore();
     }
 
     _renderCoils(ctx, arena) {
@@ -353,14 +451,15 @@
       const color = blk.polarity > 0 ? 'rgba(57, 213, 244, 0.72)' : 'rgba(236, 193, 109, 0.72)';
 
       ctx.save();
-      // Subtle horizontal optical sightline across the chasm from the held block
-      const targetX = blk.deckId === 'left' ? 1160 : 120;
+      // Subtle horizontal optical sightline across the chamber from the held block
+      const minX = arena.chamberBounds.x + 12;
+      const maxX = arena.chamberBounds.x + arena.chamberBounds.width - 12;
       ctx.strokeStyle = blk.polarity > 0 ? 'rgba(57, 213, 244, 0.16)' : 'rgba(236, 193, 109, 0.16)';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 8]);
       ctx.beginPath();
-      ctx.moveTo(blk.x, blk.y);
-      ctx.lineTo(targetX, blk.y);
+      ctx.moveTo(minX, blk.y);
+      ctx.lineTo(maxX, blk.y);
       ctx.stroke();
 
       ctx.strokeStyle = color;
@@ -405,9 +504,10 @@
 
         ctx.shadowBlur = 0;
 
-        // Polarity border
-        ctx.strokeStyle = blk.repelling ? '#ff6b4a' : primary;
-        ctx.lineWidth = isSelected ? 2.5 : 1.8;
+        // Polarity border (highlights orange-red if repelling or torque-disrupted)
+        const disrupted = blk.disruptTimer > 0;
+        ctx.strokeStyle = blk.repelling || disrupted ? '#ff6b4a' : primary;
+        ctx.lineWidth = isSelected || disrupted ? 2.5 : 1.8;
         ctx.strokeRect(left, top, blk.width, blk.height);
 
         // Distinct visual polarity corner indicators:

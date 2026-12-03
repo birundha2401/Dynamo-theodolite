@@ -90,15 +90,15 @@
           );
           if (!crossesChasm) continue;
 
-          // Check obstruction by flywheel-coils or intervening blocks
+          // Check obstruction by flywheel-coils, intermediate decks, or other blocks
           const hitT = this._findEarliestObstruction(
             arena,
             candidate.x1,
             candidate.y1,
             candidate.x2,
             candidate.y2,
-            b1.id,
-            b2.id
+            b1,
+            b2
           );
 
           if (hitT !== null) {
@@ -280,7 +280,7 @@
       return null;
     }
 
-    _findEarliestObstruction(arena, x1, y1, x2, y2, ignoreIdA, ignoreIdB) {
+    _findEarliestObstruction(arena, x1, y1, x2, y2, blockA, blockB) {
       const { Collision } = Dynamo;
       let earliestHitT = null;
 
@@ -291,8 +291,23 @@
         }
       }
 
+      // Prevent bridges from skipping across an intermediate solid deck bulkhead
+      for (const deck of arena.decks) {
+        if (deck.id === blockA.deckId || deck.id === blockB.deckId) continue;
+        const deckRect = {
+          x: deck.x + deck.width * 0.5,
+          y: deck.y + deck.height * 0.5,
+          width: deck.width,
+          height: deck.height,
+        };
+        const t = Collision.segmentRectHit(x1, y1, x2, y2, deckRect);
+        if (t !== null && (earliestHitT === null || t < earliestHitT)) {
+          earliestHitT = t;
+        }
+      }
+
       for (const other of arena.blocks) {
-        if (other.id === ignoreIdA || other.id === ignoreIdB) continue;
+        if (other.id === blockA.id || other.id === blockB.id) continue;
         const t = Collision.segmentRectHit(x1, y1, x2, y2, other);
         if (t !== null && (earliestHitT === null || t < earliestHitT)) {
           earliestHitT = t;

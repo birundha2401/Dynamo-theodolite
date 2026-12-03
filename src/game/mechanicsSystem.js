@@ -27,6 +27,10 @@
       this.bridgeSystem =
         options.bridgeSystem ||
         new Dynamo.LaserBridgeSystem({ eventBus: options.eventBus || null });
+      this.torqueSystem =
+        options.torqueSystem ||
+        new Dynamo.TorqueHazardSystem({ eventBus: options.eventBus || null });
+      this.torqueSystem.reset(this.arena.torqueConfig || null);
       this._dragOffset = { x: 0, y: 0 };
       this._lastPointer = { x: this.arena.theodolite.x, y: this.arena.theodolite.y };
     }
@@ -34,6 +38,7 @@
     reset(nextArena) {
       this.arena = nextArena || Dynamo.createCoreArena();
       this.bridgeSystem.reset();
+      this.torqueSystem.reset(this.arena.torqueConfig || null);
       this._dragOffset.x = 0;
       this._dragOffset.y = 0;
     }
@@ -76,6 +81,8 @@
         this._updateTheodoliteMovement(dt, moveAxis, pointer, pointerMoved);
       }
 
+      this._updateUnheldBlockMotion(dt);
+      this.torqueSystem.update(dt, this.arena, this);
       this._resolveAllCollisions();
       this.bridgeSystem.evaluate(this.arena, dt);
       this._updateCoils(dt);
@@ -273,7 +280,8 @@
 
       const targetX = pointer.x + this._dragOffset.x;
       const targetY = pointer.y + this._dragOffset.y;
-      const blend = 1 - Math.exp(-26 * dt);
+      const rate = block.disruptTimer > 0 ? 10 : 26;
+      const blend = 1 - Math.exp(-rate * dt);
 
       block.x += (targetX - block.x) * blend;
       block.y += (targetY - block.y) * blend;
@@ -284,9 +292,10 @@
       const block = this._getBlockById(this.arena.theodolite.selectedBlockId);
       if (!block) return;
 
+      const controlScale = block.disruptTimer > 0 ? 0.45 : 1;
       if (axis.x !== 0 || axis.y !== 0) {
-        block.vx += axis.x * BLOCK_ACCEL * dt;
-        block.vy += axis.y * BLOCK_ACCEL * dt;
+        block.vx += axis.x * BLOCK_ACCEL * controlScale * dt;
+        block.vy += axis.y * BLOCK_ACCEL * controlScale * dt;
       }
 
       const damping = Math.exp(-BLOCK_DAMPING * dt);
@@ -302,6 +311,24 @@
 
       block.x += block.vx * dt;
       block.y += block.vy * dt;
+    }
+
+    _updateUnheldBlockMotion(dt) {
+      const theo = this.arena.theodolite;
+      const damping = Math.exp(-8.5 * dt);
+
+      for (const blk of this.arena.blocks) {
+        if (blk.id === theo.selectedBlockId && theo.grabMode) continue;
+        if (Math.abs(blk.vx) < 0.5 && Math.abs(blk.vy) < 0.5) {
+          blk.vx = 0;
+          blk.vy = 0;
+          continue;
+        }
+        blk.x += blk.vx * dt;
+        blk.y += blk.vy * dt;
+        blk.vx *= damping;
+        blk.vy *= damping;
+      }
     }
 
     _resolveAllCollisions() {

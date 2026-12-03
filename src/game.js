@@ -4,6 +4,7 @@
   const Dynamo = (global.Dynamo = global.Dynamo || {});
 
   const STABILIZE_HOLD_SECONDS = 0.35;
+  const MAX_PLAYABLE_LEVEL = 2;
 
   function formatDuration(seconds) {
     const whole = Math.max(0, Math.floor(seconds));
@@ -57,7 +58,14 @@
         onPause: () => this.stateManager.transition(C.STATES.PAUSED),
         onResume: () => this.stateManager.transition(C.STATES.ACTIVE),
         onQuit: () => this.stateManager.transition(C.STATES.TITLE),
-        onNextLevel: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
+        onNextLevel: () => {
+          const nextId = this.activeLevelId + 1;
+          if (nextId <= MAX_PLAYABLE_LEVEL && this.progression.isUnlocked(nextId)) {
+            this.startLevel(nextId);
+          } else {
+            this.stateManager.transition(C.STATES.LEVEL_SELECT);
+          }
+        },
       });
 
       this._registerStates();
@@ -120,8 +128,11 @@
         enter: (prev, params) => {
           if (prev !== STATES.PAUSED) {
             const requestedId = (params && params.levelId) || this.activeLevelId || 1;
-            this.activeLevelId = this.progression.isUnlocked(requestedId) ? requestedId : 1;
-            this.mechanics.reset();
+            this.activeLevelId =
+              requestedId <= MAX_PLAYABLE_LEVEL && this.progression.isUnlocked(requestedId)
+                ? requestedId
+                : 1;
+            this.mechanics.reset(Dynamo.createLevelArena(this.activeLevelId));
             this.levelTimer = 0;
             this._stabilizeTimer = 0;
             this._lastHudSignature = '';
@@ -225,7 +236,9 @@
     }
 
     startLevel(levelId) {
-      if (!this.progression.isUnlocked(levelId)) return false;
+      if (levelId > MAX_PLAYABLE_LEVEL || !this.progression.isUnlocked(levelId)) {
+        return false;
+      }
       return this.stateManager.transition(Dynamo.CONFIG.STATES.ACTIVE, { levelId });
     }
 
@@ -233,6 +246,7 @@
       const level = this.progression.getLevel(this.activeLevelId);
       const arena = this.mechanics.arena;
       const summary = arena.bridgeSummary;
+      const torque = this.mechanics.torqueSystem.getStatus();
 
       const chamber = level ? `${level.code} · ${level.name}` : '--';
       const time = formatDuration(this.levelTimer);
@@ -255,7 +269,7 @@
         linkTone = 'connected';
       }
 
-      const sig = `${chamber}|${time}|${bridges}|${linkLabel}|${linkTone}`;
+      const sig = `${chamber}|${time}|${bridges}|${linkLabel}|${linkTone}|${torque.enabled}|${torque.label}|${torque.tone}`;
       if (sig !== this._lastHudSignature) {
         this._lastHudSignature = sig;
         this.ui.setHudReadouts({
@@ -265,38 +279,57 @@
           progressPct,
           linkLabel,
           linkTone,
+          torqueEnabled: torque.enabled,
+          torqueLabel: torque.label,
+          torqueTone: torque.tone,
         });
       }
     }
 
     _syncLevelGuide() {
-      if (this.activeLevelId !== 1) {
-        this.ui.setGuideText('');
-        return;
-      }
-
       const arena = this.mechanics.arena;
       const summary = arena.bridgeSummary;
+      const torque = this.mechanics.torqueSystem.getStatus();
       const activeCount = arena.bridges.length;
       const targetCount = arena.targetBridges || 2;
       let text = '';
 
-      if (activeCount >= targetCount) {
-        text = '2 / 2 laser bridges aligned — stabilizing chamber...';
-      } else if (summary && summary.status === 'failed') {
-        if (summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY) {
-          text = 'Same-polarity pairs (+/+ or -/-) repel! Pair cyan (+) with brass (-).';
-        } else if (summary.reason === Dynamo.BRIDGE_FAILURE.BLOCKED) {
-          text = 'Center coil blocks the beam — align blocks above or below the center pier.';
+      if (this.activeLevelId === 1) {
+        if (activeCount >= targetCount) {
+          text = '2 / 2 laser bridges aligned — stabilizing chamber...';
+        } else if (summary && summary.status === 'failed') {
+          if (summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY) {
+            text = 'Same-polarity pairs (+/+ or -/-) repel! Pair cyan (+) with brass (-).';
+          } else if (summary.reason === Dynamo.BRIDGE_FAILURE.BLOCKED) {
+            text = 'Center coil blocks the beam — align blocks above or below the center pier.';
+          } else {
+            text = 'Almost straight — nudge the block until both opposite poles line up cleanly.';
+          }
+        } else if (activeCount === 1) {
+          text = '1 / 2 bridge locked! Align the second + and - pair across the chasm.';
+        } else if (arena.theodolite.selectedBlockId) {
+          text = 'Line up opposite poles (+ and -) straight across the chasm to lock a laser bridge.';
         } else {
-          text = 'Almost straight — nudge the block until both opposite poles line up cleanly.';
+          text = 'Drag any block (or press SPACE + WASD/ARROWS) to align + straight across from -.';
         }
-      } else if (activeCount === 1) {
-        text = '1 / 2 bridge locked! Align the second + and - pair across the chasm.';
-      } else if (arena.theodolite.selectedBlockId) {
-        text = 'Line up opposite poles (+ and -) straight across the chasm to lock a laser bridge.';
-      } else {
-        text = 'Drag any block (or press SPACE + WASD/ARROWS) to align + straight across from -.';
+      } else if (this.activeLevelId === 2) {
+        if (activeCount >= targetCount) {
+          text = '3 / 3 laser bridges aligned — damping turbine surge...';
+        } else if (torque.phase === Dynamo.HAZARD_PHASE.WARNING) {
+          text = 'TORQUE WARNING! Backspin surge incoming — move unbridged blocks clear of the amber band.';
+        } else if (torque.phase === Dynamo.HAZARD_PHASE.ACTIVE) {
+          text = 'BACKSPIN SURGE! Unbridged blocks inside the surge are shoved off-axis.';
+        } else if (summary && summary.status === 'failed') {
+          if (summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY) {
+            text = 'Same polarity repels! Pair + and - across each chasm (core deck cannot be skipped).';
+          } else if (summary.reason === Dynamo.BRIDGE_FAILURE.BLOCKED) {
+            text = 'Path obstructed by a coil or core deck — align adjacent decks cleanly.';
+          } else {
+            text = 'Almost straight — nudge the block into alignment across the chasm.';
+          }
+        } else {
+          text = `Build ${targetCount} bridges across both chasms. Bridged blocks resist backspin spikes!`;
+        }
       }
 
       if (text !== this._lastGuideText) {
