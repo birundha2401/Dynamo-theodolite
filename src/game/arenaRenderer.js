@@ -168,21 +168,22 @@
       // 1. Stable Laser Bridges (Opposite Polarity)
       for (const bridge of arena.bridges) {
         const pulse = 0.78 + 0.22 * Math.sin(time * 7);
+        const flash = bridge.completionFlash || 0;
 
         ctx.save();
         ctx.lineCap = 'round';
 
-        // Outer plasma glow
-        ctx.strokeStyle = `rgba(57, 213, 244, ${(0.28 * pulse).toFixed(3)})`;
-        ctx.lineWidth = 12;
+        // Outer plasma glow (intensifies during completion flash)
+        ctx.strokeStyle = `rgba(57, 213, 244, ${Math.min(0.62, 0.28 * pulse + flash * 0.34).toFixed(3)})`;
+        ctx.lineWidth = 12 + flash * 10;
         ctx.beginPath();
         ctx.moveTo(bridge.x1, bridge.y1);
         ctx.lineTo(bridge.x2, bridge.y2);
         ctx.stroke();
 
         // Mid beam
-        ctx.strokeStyle = 'rgba(57, 213, 244, 0.9)';
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(57, 213, 244, 0.92)';
+        ctx.lineWidth = 4 + flash * 1.5;
         ctx.beginPath();
         ctx.moveTo(bridge.x1, bridge.y1);
         ctx.lineTo(bridge.x2, bridge.y2);
@@ -212,12 +213,21 @@
           ctx.fill();
         }
 
-        // Terminal contact flares
+        // Terminal contact flares & completion ring burst
         for (const [fx, fy] of [[bridge.x1, bridge.y1], [bridge.x2, bridge.y2]]) {
-          ctx.fillStyle = 'rgba(155, 238, 255, 0.88)';
+          ctx.fillStyle = 'rgba(155, 238, 255, 0.9)';
           ctx.beginPath();
           ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
           ctx.fill();
+
+          if (flash > 0.02) {
+            const burstR = 6 + (1 - flash) * 18;
+            ctx.strokeStyle = `rgba(155, 238, 255, ${(flash * 0.85).toFixed(3)})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(fx, fy, burstR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
         }
 
         ctx.restore();
@@ -236,7 +246,7 @@
         ctx.setLineDash([7, 7]);
         ctx.lineDashOffset = -time * 42;
 
-        // Left half stopping before repulsion gap
+        // Left/right or top/bottom halves stopping before repulsion gap
         const dirX = rep.x2 >= rep.x1 ? 1 : -1;
         const dirY = rep.y2 >= rep.y1 ? 1 : -1;
         const isHoriz = Math.abs(rep.x2 - rep.x1) >= Math.abs(rep.y2 - rep.y1);
@@ -259,7 +269,7 @@
         ctx.setLineDash([]);
         ctx.beginPath();
         ctx.arc(midX, midY, 13, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(36, 14, 14, 0.9)';
+        ctx.fillStyle = 'rgba(36, 14, 14, 0.92)';
         ctx.fill();
         ctx.strokeStyle = '#ff6b4a';
         ctx.lineWidth = 1.6;
@@ -271,13 +281,46 @@
         ctx.moveTo(midX + 4.5, midY - 4.5);
         ctx.lineTo(midX - 4.5, midY + 4.5);
         ctx.stroke();
+
+        ctx.fillStyle = '#ff9d87';
+        ctx.font = '700 9px "Cascadia Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('SAME POLARITY', midX, midY + 25);
         ctx.restore();
       }
 
-      // 3. Occluded Sightlines (Blocked by Flywheel-Coil or another Block)
+      // 3. Near-Miss Alignment Offset Guides (Opposite Polarity, not straight)
+      for (const mis of arena.misalignments || []) {
+        const midX = (mis.x1 + mis.x2) * 0.5;
+        const midY = (mis.y1 + mis.y2) * 0.5;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(mis.x1, mis.y1);
+        ctx.lineTo(mis.x2, mis.y2);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(28, 20, 8, 0.88)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(midX - 44, midY - 10, 88, 20);
+        ctx.strokeRect(midX - 44, midY - 10, 88, 20);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '700 9px "Cascadia Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ALIGN OFFSET', midX, midY + 3);
+        ctx.restore();
+      }
+
+      // 4. Occluded Sightlines (Blocked by Flywheel-Coil or another Block)
       for (const occ of arena.occlusions) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(236, 193, 109, 0.38)';
+        ctx.strokeStyle = 'rgba(236, 193, 109, 0.42)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([4, 6]);
         ctx.beginPath();
@@ -290,6 +333,11 @@
         ctx.beginPath();
         ctx.arc(occ.hitX, occ.hitY, 4, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(occ.hitX, occ.hitY, 8, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.restore();
       }
     }

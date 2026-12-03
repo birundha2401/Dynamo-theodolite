@@ -11,8 +11,6 @@
   const BLOCK_DAMPING = 15;
   const BLOCK_MAX_SPEED = 320;
 
-  const ALIGN_TOLERANCE = 14;
-  const RELEASE_SNAP_TOLERANCE = 9;
   const KEYBOARD_GRAB_RANGE = 380;
 
   /**
@@ -20,18 +18,22 @@
    * - Player-controlled theodolite movement & optical aiming
    * - Keyboard and mouse block selection & repositioning
    * - Accurate 2D collision resolution
-   * - Opposite-polarity laser bridges vs same-polarity rejection
+   * - Reusable LaserBridgeSystem evaluation
    * - Flywheel-coil rotor energization
    */
   class MechanicsSystem {
-    constructor(arena) {
+    constructor(arena, options = {}) {
       this.arena = arena || Dynamo.createCoreArena();
+      this.bridgeSystem =
+        options.bridgeSystem ||
+        new Dynamo.LaserBridgeSystem({ eventBus: options.eventBus || null });
       this._dragOffset = { x: 0, y: 0 };
       this._lastPointer = { x: this.arena.theodolite.x, y: this.arena.theodolite.y };
     }
 
-    reset() {
-      this.arena = Dynamo.createCoreArena();
+    reset(nextArena) {
+      this.arena = nextArena || Dynamo.createCoreArena();
+      this.bridgeSystem.reset();
       this._dragOffset.x = 0;
       this._dragOffset.y = 0;
     }
@@ -43,7 +45,6 @@
       if (block) {
         block.vx = 0;
         block.vy = 0;
-        this._applyGentleAlignmentSnap(block);
       }
       theo.selectedBlockId = null;
       theo.grabMode = null;
@@ -76,7 +77,7 @@
       }
 
       this._resolveAllCollisions();
-      this._evaluateAlignments();
+      this.bridgeSystem.evaluate(this.arena, dt);
       this._updateCoils(dt);
     }
 
@@ -303,18 +304,6 @@
       block.y += block.vy * dt;
     }
 
-    _applyGentleAlignmentSnap(block) {
-      for (const other of this.arena.blocks) {
-        if (other.id === block.id || other.deckId === block.deckId) continue;
-        const dy = Math.abs(other.y - block.y);
-        if (dy <= RELEASE_SNAP_TOLERANCE) {
-          block.y = other.y;
-          break;
-        }
-      }
-      this._resolveAllCollisions();
-    }
-
     _resolveAllCollisions() {
       const { Collision } = Dynamo;
       const a = this.arena;
@@ -360,153 +349,10 @@
       }
     }
 
-    _evaluateAlignments() {
-      const { Collision } = Dynamo;
-      const a = this.arena;
-      a.bridges = [];
-      a.repulsions = [];
-      a.occlusions = [];
-
-      for (const blk of a.blocks) {
-        blk.bridged = false;
-        blk.repelling = false;
-      }
-
-      for (let i = 0; i < a.blocks.length; i++) {
-        for (let j = i + 1; j < a.blocks.length; j++) {
-          const b1 = a.blocks[i];
-          const b2 = a.blocks[j];
-          if (b1.deckId === b2.deckId) continue;
-
-          const alignment = this._computeStraightAlignment(b1, b2);
-          if (!alignment) continue;
-
-          // Verify segment actually spans across a chasm
-          const crossesChasm = a.chasms.some(
-            (chasm) =>
-              Collision.segmentRectHit(
-                alignment.x1,
-                alignment.y1,
-                alignment.x2,
-                alignment.y2,
-                {
-                  x: chasm.x + chasm.width * 0.5,
-                  y: chasm.y + chasm.height * 0.5,
-                  width: chasm.width,
-                  height: chasm.height,
-                }
-              ) !== null
-          );
-          if (!crossesChasm) continue;
-
-          // Check line-of-sight occlusion against coils and other blocks
-          let earliestHitT = null;
-
-          for (const coil of a.coils) {
-            const t = Collision.segmentCircleHit(
-              alignment.x1,
-              alignment.y1,
-              alignment.x2,
-              alignment.y2,
-              coil.x,
-              coil.y,
-              coil.radius
-            );
-            if (t !== null && (earliestHitT === null || t < earliestHitT)) {
-              earliestHitT = t;
-            }
-          }
-
-          for (const other of a.blocks) {
-            if (other.id === b1.id || other.id === b2.id) continue;
-            const t = Collision.segmentRectHit(
-              alignment.x1,
-              alignment.y1,
-              alignment.x2,
-              alignment.y2,
-              other
-            );
-            if (t !== null && (earliestHitT === null || t < earliestHitT)) {
-              earliestHitT = t;
-            }
-          }
-
-          if (earliestHitT !== null) {
-            a.occlusions.push({
-              x1: alignment.x1,
-              y1: alignment.y1,
-              hitX: alignment.x1 + (alignment.x2 - alignment.x1) * earliestHitT,
-              hitY: alignment.y1 + (alignment.y2 - alignment.y1) * earliestHitT,
-            });
-            continue;
-          }
-
-          // Opposite-polarity blocks create stable laser bridges; same-polarity repels
-          if (b1.polarity !== b2.polarity) {
-            b1.bridged = true;
-            b2.bridged = true;
-            a.bridges.push({
-              from: b1.polarity > 0 ? b1 : b2,
-              to: b1.polarity > 0 ? b2 : b1,
-              x1: alignment.x1,
-              y1: alignment.y1,
-              x2: alignment.x2,
-              y2: alignment.y2,
-              axis: alignment.axis,
-            });
-          } else {
-            b1.repelling = true;
-            b2.repelling = true;
-            a.repulsions.push({
-              a: b1,
-              b: b2,
-              x1: alignment.x1,
-              y1: alignment.y1,
-              x2: alignment.x2,
-              y2: alignment.y2,
-              polarity: b1.polarity,
-            });
-          }
-        }
-      }
-    }
-
-    _computeStraightAlignment(b1, b2) {
-      const dy = Math.abs(b1.y - b2.y);
-      const dx = Math.abs(b1.x - b2.x);
-
-      if (dy <= ALIGN_TOLERANCE && dx > (b1.width + b2.width) * 0.5) {
-        const left = b1.x < b2.x ? b1 : b2;
-        const right = b1.x < b2.x ? b2 : b1;
-        const midY = (left.y + right.y) * 0.5;
-        return {
-          axis: 'horizontal',
-          x1: left.x + left.width * 0.5,
-          y1: midY,
-          x2: right.x - right.width * 0.5,
-          y2: midY,
-        };
-      }
-
-      if (dx <= ALIGN_TOLERANCE && dy > (b1.height + b2.height) * 0.5) {
-        const top = b1.y < b2.y ? b1 : b2;
-        const bottom = b1.y < b2.y ? b2 : b1;
-        const midX = (top.x + bottom.x) * 0.5;
-        return {
-          axis: 'vertical',
-          x1: midX,
-          y1: top.y + top.height * 0.5,
-          x2: midX,
-          y2: bottom.y - bottom.height * 0.5,
-        };
-      }
-
-      return null;
-    }
-
     _updateCoils(dt) {
       const a = this.arena;
-      const targetEnergy = Math.min(1, a.bridges.length / 2);
+      const targetCount = Math.max(1, a.targetBridges || 2);
+      const targetEnergy = Math.min(1, a.bridges.length / targetCount);
       const blend = 1 - Math.exp(-4.5 * dt);
 
       for (const coil of a.coils) {

@@ -262,8 +262,16 @@
                   <span id="hud-chamber" class="hud-value">--</span>
                 </div>
                 <div class="hud-cell">
+                  <span class="hud-label">BRIDGES</span>
+                  <span id="hud-bridges" class="hud-value">0 / 2</span>
+                </div>
+                <div class="hud-cell">
                   <span class="hud-label">OUTPUT</span>
                   <span id="hud-output" class="hud-value">000000</span>
+                </div>
+                <div class="hud-cell">
+                  <span class="hud-label">LINK</span>
+                  <span id="hud-link-status" class="hud-status is-idle">STANDBY</span>
                 </div>
               </div>
               <button
@@ -325,6 +333,7 @@
 
     <!-- Core Gameplay Mechanics -->
     <script defer src="src/game/entities.js"></script>
+    <script defer src="src/game/laserBridgeSystem.js"></script>
     <script defer src="src/game/mechanicsSystem.js"></script>
     <script defer src="src/game/arenaRenderer.js"></script>
 

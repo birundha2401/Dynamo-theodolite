@@ -911,3 +911,39 @@ body {
   letter-spacing: 0.1em;
   color: var(--text-primary);
 }
+
+.hud-status {
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: clamp(9.5px, 1.05vw, 11.5px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  border: 1px solid var(--steel-highlight);
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.hud-status.is-idle {
+  color: var(--text-muted);
+  background: rgba(16, 29, 40, 0.72);
+}
+
+.hud-status.is-connected,
+.hud-status.is-complete {
+  color: #9beeff;
+  border-color: var(--hydro-glow);
+  background: rgba(12, 53, 71, 0.78);
+  box-shadow: 0 0 12px rgba(57, 213, 244, 0.22);
+}
+
+.hud-status.is-failed {
+  color: #ffb39f;
+  border-color: #ff6b4a;
+  background: rgba(68, 22, 18, 0.78);
+}
+
+.hud-status.is-warn {
+  color: #fde68a;
+  border-color: #f59e0b;
+  background: rgba(64, 42, 12, 0.78);
+}

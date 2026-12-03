@@ -42,6 +42,7 @@
         polarity: POLARITY.POSITIVE,
         bridged: false,
         repelling: false,
+        misaligned: false,
       },
       {
         id: 'blk-neg-1',
@@ -55,6 +56,7 @@
         polarity: POLARITY.NEGATIVE,
         bridged: false,
         repelling: false,
+        misaligned: false,
       },
       {
         id: 'blk-pos-2',
@@ -68,6 +70,7 @@
         polarity: POLARITY.POSITIVE,
         bridged: false,
         repelling: false,
+        misaligned: false,
       },
       {
         id: 'blk-neg-2',
@@ -81,6 +84,7 @@
         polarity: POLARITY.NEGATIVE,
         bridged: false,
         repelling: false,
+        misaligned: false,
       },
     ];
 
@@ -103,9 +107,12 @@
       coils,
       blocks,
       theodolite,
+      targetBridges: 2,
       bridges: [],
       repulsions: [],
+      misalignments: [],
       occlusions: [],
+      bridgeSummary: null,
       elapsed: 0,
     };
   }

@@ -32,9 +32,10 @@
       );
       this.progression = new Dynamo.ProgressionManager();
       this.activeLevelId = 1;
-      this.mechanics = new Dynamo.MechanicsSystem();
+      this.mechanics = new Dynamo.MechanicsSystem(null, { eventBus: this.events });
       this.arenaRenderer = new Dynamo.ArenaRenderer(C.THEME);
-      this._lastOutputText = '';
+      this._lastHudSignature = '';
+      this._linkBannerTimer = 0;
       this.stateManager = new Dynamo.StateManager(this.events);
       this.ui = new Dynamo.UIController(dom.ui, {
         onStart: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
@@ -108,7 +109,8 @@
             const requestedId = (params && params.levelId) || this.activeLevelId || 1;
             this.activeLevelId = this.progression.isUnlocked(requestedId) ? requestedId : 1;
             this.mechanics.reset();
-            this._lastOutputText = '';
+            this._lastHudSignature = '';
+            this._linkBannerTimer = 0;
           }
           this._syncActiveHud();
         },
@@ -117,7 +119,16 @@
         },
         update: (dt) => {
           this.backdrop.update(dt);
+          if (this._linkBannerTimer > 0) {
+            this._linkBannerTimer = Math.max(0, this._linkBannerTimer - dt);
+          }
           this.mechanics.update(dt, this.input);
+          if (
+            this.mechanics.arena.bridgeSummary &&
+            this.mechanics.arena.bridgeSummary.justCompleted
+          ) {
+            this._linkBannerTimer = 1.4;
+          }
           this._syncActiveHud();
           if (this.input.wasKeyPressed('Escape') || this.input.wasKeyPressed('KeyP')) {
             this.stateManager.transition(STATES.PAUSED);
@@ -163,12 +174,30 @@
 
     _syncActiveHud() {
       const level = this.progression.getLevel(this.activeLevelId);
+      const arena = this.mechanics.arena;
+      const summary = arena.bridgeSummary;
+
       const chamber = level ? `${level.code} · ${level.name}` : '--';
-      const watts = this.mechanics.arena.bridges.length * 250;
-      const output = String(watts).padStart(6, '0');
-      if (output !== this._lastOutputText) {
-        this._lastOutputText = output;
-        this.ui.setHudReadouts({ chamber, output });
+      const activeCount = arena.bridges.length;
+      const targetCount = arena.targetBridges || 2;
+      const bridges = `${activeCount} / ${targetCount}`;
+      const output = String(activeCount * 250).padStart(6, '0');
+
+      let linkLabel = summary ? summary.label : 'STANDBY';
+      let linkTone = summary ? summary.status : 'idle';
+
+      if (summary && summary.status === 'failed') {
+        linkTone =
+          summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY ? 'failed' : 'warn';
+      } else if (this._linkBannerTimer > 0 && activeCount > 0 && activeCount < targetCount) {
+        linkLabel = 'BRIDGE LOCKED';
+        linkTone = 'connected';
+      }
+
+      const sig = `${chamber}|${bridges}|${output}|${linkLabel}|${linkTone}`;
+      if (sig !== this._lastHudSignature) {
+        this._lastHudSignature = sig;
+        this.ui.setHudReadouts({ chamber, bridges, output, linkLabel, linkTone });
       }
     }
 

@@ -211,9 +211,20 @@
       }
     }
 
-    setHudReadouts({ chamber = '--', output = '000000' } = {}) {
+    setHudReadouts({
+      chamber = '--',
+      bridges = '0 / 2',
+      output = '000000',
+      linkLabel = 'STANDBY',
+      linkTone = 'idle',
+    } = {}) {
       this._els.hudChamber.textContent = String(chamber);
+      this._els.hudBridges.textContent = String(bridges);
       this._els.hudOutput.textContent = String(output);
+
+      const statusEl = this._els.hudLinkStatus;
+      statusEl.textContent = String(linkLabel);
+      statusEl.className = `hud-status is-${linkTone}`;
     }
   }
 
