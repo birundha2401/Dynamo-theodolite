@@ -190,6 +190,14 @@
             if (arena.integrity <= 0 && !arena.failureReason) {
               arena.failureReason = 'BACKSPIN TORQUE SURGE OVERLOAD';
             }
+            if (this._eventBus) {
+              this._eventBus.emit('hazard:impact', {
+                kind: 'torque',
+                x: theo.x,
+                y: theo.y,
+                intensity: 0.72,
+              });
+            }
           }
         }
       }

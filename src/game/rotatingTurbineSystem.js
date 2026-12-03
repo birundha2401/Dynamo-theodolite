@@ -89,12 +89,23 @@
             theo.vy = tanY * rotor.knockSpeed + ny * 90;
             theo.disruptTimer = Math.max(theo.disruptTimer || 0, 0.45);
 
+            let damaged = false;
             if ((arena.invulnTimer || 0) <= 0) {
               arena.invulnTimer = 0.85;
               arena.integrity = Math.max(0, (arena.integrity ?? 100) - 20);
+              damaged = true;
               if (arena.integrity <= 0) {
                 arena.failureReason = 'TURBINE ROTOR BLADE IMPACT';
               }
+            }
+
+            if (this._eventBus) {
+              this._eventBus.emit('hazard:impact', {
+                kind: 'rotor',
+                x: theo.x,
+                y: theo.y,
+                intensity: damaged ? 0.85 : 0.45,
+              });
             }
 
             if (theo.selectedBlockId && mechanics) {

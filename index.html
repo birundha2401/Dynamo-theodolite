@@ -509,6 +509,17 @@
                 </div>
               </div>
             </section>
+
+            <!-- Global Mute / Unmute Toggle -->
+            <button
+              id="btn-audio-toggle"
+              class="arcade-btn arcade-btn-compact audio-toggle-btn"
+              type="button"
+              aria-pressed="false"
+              aria-label="Mute sound"
+            >
+              SOUND: ON
+            </button>
           </div>
         </div>
       </div>
@@ -523,17 +534,19 @@
     <script defer src="src/core/collision.js"></script>
     <script defer src="src/core/gameLoop.js"></script>
 
-    <!-- Rendering & Theme -->
+    <!-- Audio & Rendering -->
+    <script defer src="src/audio/audioSystem.js"></script>
     <script defer src="src/render/viewport.js"></script>
     <script defer src="src/render/primitives.js"></script>
     <script defer src="src/render/turbinePitBackdrop.js"></script>
 
-    <!-- Core Gameplay Mechanics -->
+    <!-- Core Gameplay Mechanics & Visual Effects -->
     <script defer src="src/game/entities.js"></script>
     <script defer src="src/game/rotatingTurbineSystem.js"></script>
     <script defer src="src/game/laserBridgeSystem.js"></script>
     <script defer src="src/game/torqueHazardSystem.js"></script>
     <script defer src="src/game/mechanicsSystem.js"></script>
+    <script defer src="src/game/vfxSystem.js"></script>
     <script defer src="src/game/arenaRenderer.js"></script>
 
     <!-- UI & Bootstrap -->

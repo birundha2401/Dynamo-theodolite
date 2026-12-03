@@ -13,12 +13,19 @@
       this._theme = theme;
     }
 
-    render(ctx, arena) {
+    render(ctx, arena, vfxSnapshot = null) {
+      const shake = vfxSnapshot && vfxSnapshot.shakeOffset ? vfxSnapshot.shakeOffset : null;
+      const hasShake = shake && (shake.x !== 0 || shake.y !== 0);
+      if (hasShake) {
+        ctx.save();
+        ctx.translate(shake.x, shake.y);
+      }
+
       this._renderChamberAtmosphere(ctx, arena);
       this._renderDecks(ctx, arena);
       this._renderRailsAndObstacles(ctx, arena);
       this._renderChasmPier(ctx, arena);
-      this._renderTorqueHazard(ctx, arena);
+      this._renderTorqueHazard(ctx, arena, vfxSnapshot);
       this._renderAlignmentFeedback(ctx, arena);
       this._renderSequenceTarget(ctx, arena);
       this._renderCoils(ctx, arena);
@@ -26,6 +33,12 @@
       this._renderOpticalTether(ctx, arena);
       this._renderBlocks(ctx, arena);
       this._renderTheodolite(ctx, arena);
+      this._renderParticles(ctx, vfxSnapshot);
+
+      if (hasShake) {
+        ctx.restore();
+      }
+      this._renderScreenImpactFeedback(ctx, vfxSnapshot);
     }
 
       _renderChamberAtmosphere(ctx, arena) {
@@ -273,7 +286,7 @@
         }
       }
 
-      _renderTorqueHazard(ctx, arena) {
+      _renderTorqueHazard(ctx, arena, vfxSnapshot) {
         const hazard = arena.torqueHazard;
         if (!hazard || !hazard.zone) return;
 
@@ -281,6 +294,7 @@
         const isActive = hazard.phase === Dynamo.HAZARD_PHASE.ACTIVE;
         const time = arena.elapsed;
         const midY = z.y + z.height * 0.5;
+        const warnPulse = vfxSnapshot && vfxSnapshot.torqueWarningPulse > 0 ? vfxSnapshot.torqueWarningPulse : 0;
 
         ctx.save();
 
@@ -318,17 +332,22 @@
           ctx.textAlign = 'center';
           ctx.fillText('BACKSPIN SURGE', z.x + z.width * 0.5, z.y + 19);
         } else {
-          // Telegraphed Warning Band
+          // Telegraphed Warning Band with corner telemetry beacons
           const blink = 0.55 + 0.45 * Math.sin(time * 10);
-          ctx.fillStyle = `rgba(245, 158, 11, ${(0.1 * blink).toFixed(3)})`;
+          const extraAlpha = warnPulse * 0.16;
+          ctx.fillStyle = `rgba(245, 158, 11, ${(0.1 * blink + extraAlpha).toFixed(3)})`;
           ctx.fillRect(z.x, z.y, z.width, z.height);
 
-          ctx.strokeStyle = `rgba(245, 158, 11, ${(0.55 + 0.35 * blink).toFixed(3)})`;
-          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = `rgba(245, 158, 11, ${Math.min(1, 0.55 + 0.35 * blink + warnPulse * 0.3).toFixed(3)})`;
+          ctx.lineWidth = 1.8 + warnPulse * 1.4;
           ctx.setLineDash([10, 8]);
           ctx.lineDashOffset = -time * 40;
           ctx.strokeRect(z.x, z.y, z.width, z.height);
           ctx.setLineDash([]);
+
+          ctx.strokeStyle = `rgba(253, 230, 138, ${(0.5 + 0.45 * blink).toFixed(3)})`;
+          ctx.lineWidth = 2;
+          this._strokeCornerBrackets(ctx, z.x + 2, z.y + 2, z.width - 4, z.height - 4, 14);
 
           // Warning countdown progress strip along top of zone
           ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
@@ -430,33 +449,44 @@
         for (const bridge of arena.bridges) {
           const pulse = 0.78 + 0.22 * Math.sin(time * 7);
           const flash = bridge.completionFlash || 0;
+          const act = bridge.activationProgress ?? 1;
+          const beamEndX = bridge.x1 + (bridge.x2 - bridge.x1) * act;
+          const beamEndY = bridge.y1 + (bridge.y2 - bridge.y1) * act;
 
           ctx.save();
           ctx.lineCap = 'round';
 
-          // Outer plasma glow (intensifies during completion flash)
-          ctx.strokeStyle = `rgba(57, 213, 244, ${Math.min(0.62, 0.28 * pulse + flash * 0.34).toFixed(3)})`;
-          ctx.lineWidth = 12 + flash * 10;
+          // Outer plasma glow (intensifies during activation animation & completion flash)
+          ctx.strokeStyle = `rgba(57, 213, 244, ${Math.min(0.68, 0.3 * pulse + flash * 0.36).toFixed(3)})`;
+          ctx.lineWidth = 12 + flash * 11;
           ctx.beginPath();
           ctx.moveTo(bridge.x1, bridge.y1);
-          ctx.lineTo(bridge.x2, bridge.y2);
+          ctx.lineTo(beamEndX, beamEndY);
           ctx.stroke();
 
           // Mid beam
-          ctx.strokeStyle = 'rgba(57, 213, 244, 0.92)';
-          ctx.lineWidth = 4 + flash * 1.5;
+          ctx.strokeStyle = 'rgba(57, 213, 244, 0.94)';
+          ctx.lineWidth = 4 + flash * 1.8;
           ctx.beginPath();
           ctx.moveTo(bridge.x1, bridge.y1);
-          ctx.lineTo(bridge.x2, bridge.y2);
+          ctx.lineTo(beamEndX, beamEndY);
           ctx.stroke();
 
           // Bright white-cyan core
           ctx.strokeStyle = '#ecfcff';
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = 1.9;
           ctx.beginPath();
           ctx.moveTo(bridge.x1, bridge.y1);
-          ctx.lineTo(bridge.x2, bridge.y2);
+          ctx.lineTo(beamEndX, beamEndY);
           ctx.stroke();
+
+          // Leading ignition flare while bridge beam animates across chasm
+          if (act < 0.99) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(beamEndX, beamEndY, 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
 
           // Traveling directional energy pulses (+ toward -)
           const sx = bridge.from.x < bridge.to.x ? bridge.x1 : bridge.x2;
@@ -464,25 +494,45 @@
           const ex = bridge.from.x < bridge.to.x ? bridge.x2 : bridge.x1;
           const ey = bridge.from.x < bridge.to.x ? bridge.y2 : bridge.y1;
 
-          for (let k = 0; k < 3; k++) {
-            const t = (time * 0.85 + k / 3) % 1;
-            const px = sx + (ex - sx) * t;
-            const py = sy + (ey - sy) * t;
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(px, py, 3, 0, Math.PI * 2);
-            ctx.fill();
+          if (act >= 0.99) {
+            for (let k = 0; k < 3; k++) {
+              const t = (time * 0.85 + k / 3) % 1;
+              const px = sx + (ex - sx) * t;
+              const py = sy + (ey - sy) * t;
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(px, py, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
 
-          // Terminal contact flares & completion ring burst
+          // Terminal polarity connection glow & completion ring burst
           for (const [fx, fy] of [[bridge.x1, bridge.y1], [bridge.x2, bridge.y2]]) {
-            ctx.fillStyle = 'rgba(155, 238, 255, 0.9)';
+            const isPosEnd =
+              Math.hypot(fx - bridge.from.x, fy - bridge.from.y) <=
+              Math.hypot(fx - bridge.to.x, fy - bridge.to.y);
+            const halo = ctx.createRadialGradient(fx, fy, 2, fx, fy, 16 + flash * 10);
+            halo.addColorStop(
+              0,
+              isPosEnd ? 'rgba(155, 238, 255, 0.88)' : 'rgba(255, 225, 158, 0.88)'
+            );
+            halo.addColorStop(
+              0.55,
+              isPosEnd ? 'rgba(57, 213, 244, 0.28)' : 'rgba(236, 193, 109, 0.28)'
+            );
+            halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 16 + flash * 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(155, 238, 255, 0.94)';
             ctx.beginPath();
             ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
             ctx.fill();
 
             if (flash > 0.02) {
-              const burstR = 6 + (1 - flash) * 18;
+              const burstR = 6 + (1 - flash) * 20;
               ctx.strokeStyle = `rgba(155, 238, 255, ${(flash * 0.85).toFixed(3)})`;
               ctx.lineWidth = 2;
               ctx.beginPath();
@@ -721,7 +771,28 @@
 
           ctx.save();
 
-          // Active bridge or selection halo
+          // Active bridge or selection halo + polarity connection glow
+          if (blk.bridged) {
+            const glowAlpha = 0.24 + 0.08 * Math.sin(arena.elapsed * 5);
+            const glowGrad = ctx.createRadialGradient(
+              blk.x,
+              blk.y,
+              blk.width * 0.25,
+              blk.x,
+              blk.y,
+              blk.width * 1.05
+            );
+            glowGrad.addColorStop(
+              0,
+              isPos ? `rgba(57, 213, 244, ${glowAlpha.toFixed(3)})` : `rgba(236, 193, 109, ${glowAlpha.toFixed(3)})`
+            );
+            glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = glowGrad;
+            ctx.beginPath();
+            ctx.arc(blk.x, blk.y, blk.width * 1.05, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
           if (blk.bridged || isSelected) {
             ctx.shadowColor = primary;
             ctx.shadowBlur = isSelected ? 16 : 12;
@@ -918,6 +989,34 @@
 
           ctx.restore();
         }
+      }
+
+      _renderParticles(ctx, vfxSnapshot) {
+        if (!vfxSnapshot || !Array.isArray(vfxSnapshot.particles) || vfxSnapshot.particles.length === 0) {
+          return;
+        }
+        ctx.save();
+        for (const p of vfxSnapshot.particles) {
+          const alpha = Math.max(0, Math.min(1, p.life / Math.max(0.01, p.maxLife)));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius * (0.45 + 0.55 * alpha), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      _renderScreenImpactFeedback(ctx, vfxSnapshot) {
+        if (!vfxSnapshot || vfxSnapshot.impactFlashAlpha <= 0.005) return;
+        const alpha = vfxSnapshot.impactFlashAlpha;
+        ctx.save();
+        ctx.strokeStyle = `rgba(${vfxSnapshot.impactFlashColor}, ${(alpha * 1.8).toFixed(3)})`;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, 1270, 710);
+        ctx.fillStyle = `rgba(${vfxSnapshot.impactFlashColor}, ${(alpha * 0.45).toFixed(3)})`;
+        ctx.fillRect(0, 0, 1280, 720);
+        ctx.restore();
       }
 
       _strokeCornerBrackets(ctx, x, y, w, h, len) {

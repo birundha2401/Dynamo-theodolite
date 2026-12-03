@@ -78,6 +78,9 @@
       }
       theo.selectedBlockId = null;
       theo.grabMode = null;
+      if (this._eventBus && block) {
+        this._eventBus.emit('block:released', { block });
+      }
     }
 
     update(dt, input) {
@@ -176,6 +179,9 @@
           this._dragOffset.y = clickedBlock.y - pressPos.y;
           clickedBlock.vx = 0;
           clickedBlock.vy = 0;
+          if (this._eventBus) {
+            this._eventBus.emit('block:selected', { block: clickedBlock, mode: 'mouse' });
+          }
         } else if (theo.selectedBlockId) {
           this.releaseGrab();
         }
@@ -192,6 +198,9 @@
             theo.grabMode = 'keyboard';
             candidate.vx = 0;
             candidate.vy = 0;
+            if (this._eventBus) {
+              this._eventBus.emit('block:selected', { block: candidate, mode: 'keyboard' });
+            }
           }
         }
       }
@@ -206,6 +215,9 @@
           theo.grabMode = 'keyboard';
           nextBlock.vx = 0;
           nextBlock.vy = 0;
+          if (this._eventBus) {
+            this._eventBus.emit('block:selected', { block: nextBlock, mode: 'tab' });
+          }
         }
       }
     }
@@ -319,8 +331,16 @@
       const rate = block.disruptTimer > 0 ? 10 : 26;
       const blend = 1 - Math.exp(-rate * dt);
 
-      block.x += (targetX - block.x) * blend;
-      block.y += (targetY - block.y) * blend;
+      const dx = (targetX - block.x) * blend;
+      const dy = (targetY - block.y) * blend;
+      block.x += dx;
+      block.y += dy;
+      if (this._eventBus && dt > 0) {
+        const speed = Math.hypot(dx, dy) / dt;
+        if (speed > 35) {
+          this._eventBus.emit('block:moved', { block, speed });
+        }
+      }
       this._steerAimToward(dt, Math.atan2(block.y - theo.y, block.x - theo.x));
     }
 
@@ -347,6 +367,9 @@
 
       block.x += block.vx * dt;
       block.y += block.vy * dt;
+      if (this._eventBus && speed > 35) {
+        this._eventBus.emit('block:moved', { block, speed });
+      }
     }
 
     _updateUnheldBlockMotion(dt) {

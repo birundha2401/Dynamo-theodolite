@@ -45,10 +45,13 @@
       this.levelTimer = 0;
       this._stabilizeTimer = 0;
       this.mechanics = new Dynamo.MechanicsSystem(null, { eventBus: this.events });
+      this.audio = Dynamo.AudioSystem ? new Dynamo.AudioSystem({ eventBus: this.events }) : null;
+      this.vfx = Dynamo.VfxSystem ? new Dynamo.VfxSystem() : null;
       this.arenaRenderer = new Dynamo.ArenaRenderer(C.THEME);
       this._lastHudSignature = '';
       this._lastGuideText = '';
       this._linkBannerTimer = 0;
+      this._unsubs = [];
       this.stateManager = new Dynamo.StateManager(this.events);
       this.ui = new Dynamo.UIController(dom.ui, {
         onStart: () => this.stateManager.transition(C.STATES.LEVEL_SELECT),
@@ -68,7 +71,11 @@
             this.stateManager.transition(C.STATES.LEVEL_SELECT);
           }
         },
+        onToggleAudio: () => this.toggleAudio(),
       });
+      if (this.audio) {
+        this.ui.setAudioMuted(this.audio.isMuted());
+      }
 
       this._registerStates();
       this._bindEvents();
@@ -86,9 +93,15 @@
       this.stateManager.register(STATES.TITLE, {
         enter: () => {
           this.ui.setHowToPlayOpen(false);
+          if (this.vfx) this.vfx.reset();
+          if (this.audio) this.audio.setMusicMode('home');
         },
         update: (dt) => {
+          if (this.input.wasKeyPressed('KeyM')) {
+            this.toggleAudio();
+          }
           this.backdrop.update(dt);
+          if (this.audio) this.audio.update(dt);
 
           if (this.ui.isHowToPlayOpen()) {
             if (this.input.wasKeyPressed('Escape')) {
@@ -114,9 +127,14 @@
       this.stateManager.register(STATES.LEVEL_SELECT, {
         enter: () => {
           this.ui.renderLevelCards(this.progression.getLevelsWithStatus());
+          if (this.audio) this.audio.setMusicMode('home');
         },
         update: (dt) => {
+          if (this.input.wasKeyPressed('KeyM')) {
+            this.toggleAudio();
+          }
           this.backdrop.update(dt);
+          if (this.audio) this.audio.update(dt);
           if (this.input.wasKeyPressed('Escape')) {
             this.stateManager.transition(STATES.TITLE);
           }
@@ -135,6 +153,7 @@
                 ? requestedId
                 : 1;
             this.mechanics.reset(Dynamo.createLevelArena(this.activeLevelId));
+            if (this.vfx) this.vfx.reset();
             this.levelTimer = 0;
             this._stabilizeTimer = 0;
             this._outcomeLocked = false;
@@ -142,6 +161,7 @@
             this._lastGuideText = '';
             this._linkBannerTimer = 0;
           }
+          if (this.audio) this.audio.setMusicMode('gameplay');
           this._syncActiveHud();
           this._syncLevelGuide();
         },
@@ -149,6 +169,9 @@
           this.mechanics.releaseGrab();
         },
         update: (dt) => {
+          if (this.input.wasKeyPressed('KeyM')) {
+            this.toggleAudio();
+          }
           if (this._outcomeLocked) {
             return;
           }
@@ -158,6 +181,7 @@
           }
 
           this.backdrop.update(dt);
+          if (this.audio) this.audio.update(dt);
           this.levelTimer += dt;
 
           if (this._linkBannerTimer > 0) {
@@ -165,6 +189,7 @@
           }
 
           this.mechanics.update(dt, this.input);
+          if (this.vfx) this.vfx.update(dt);
 
           const arena = this.mechanics.arena;
           const summary = arena.bridgeSummary;
@@ -210,25 +235,45 @@
         },
         render: (ctx) => {
           this.backdrop.render(ctx);
-          this.arenaRenderer.render(ctx, this.mechanics.arena);
+          this.arenaRenderer.render(
+            ctx,
+            this.mechanics.arena,
+            this.vfx ? this.vfx.getSnapshot() : null
+          );
         },
       });
 
       this.stateManager.register(STATES.PAUSED, {
+        enter: () => {
+          if (this.audio) this.audio.setMusicMode('paused');
+          if (this.vfx) this.vfx.clearScreenFeedback();
+        },
         update: () => {
+          if (this.input.wasKeyPressed('KeyM')) {
+            this.toggleAudio();
+          }
           if (this.input.wasKeyPressed('Escape') || this.input.wasKeyPressed('KeyP')) {
             this.stateManager.transition(STATES.ACTIVE);
           }
         },
         render: (ctx) => {
           this.backdrop.render(ctx);
-          this.arenaRenderer.render(ctx, this.mechanics.arena);
+          this.arenaRenderer.render(
+            ctx,
+            this.mechanics.arena,
+            this.vfx ? this.vfx.getSnapshot() : null
+          );
         },
       });
 
       this.stateManager.register(STATES.LEVEL_COMPLETE, {
         enter: () => {
           this.mechanics.releaseGrab();
+          if (this.vfx) this.vfx.clearScreenFeedback();
+          if (this.audio) {
+            this.audio.setMusicMode('none');
+            this.audio.playLevelComplete();
+          }
           this.progression.markCompleted(this.activeLevelId);
           const level = this.progression.getLevel(this.activeLevelId);
           const activeCount = this.mechanics.arena.bridges.length;
@@ -252,13 +297,22 @@
         update: () => { },
         render: (ctx) => {
           this.backdrop.render(ctx);
-          this.arenaRenderer.render(ctx, this.mechanics.arena);
+          this.arenaRenderer.render(
+            ctx,
+            this.mechanics.arena,
+            this.vfx ? this.vfx.getSnapshot() : null
+          );
         },
       });
 
       this.stateManager.register(STATES.GAME_OVER, {
         enter: () => {
           this.mechanics.releaseGrab();
+          if (this.vfx) this.vfx.clearScreenFeedback();
+          if (this.audio) {
+            this.audio.setMusicMode('none');
+            this.audio.playGameOver();
+          }
           const level = this.progression.getLevel(this.activeLevelId);
           const arena = this.mechanics.arena;
           const activeCount = arena.bridges.length;
@@ -276,13 +330,22 @@
         update: () => { },
         render: (ctx) => {
           this.backdrop.render(ctx);
-          this.arenaRenderer.render(ctx, this.mechanics.arena);
+          this.arenaRenderer.render(
+            ctx,
+            this.mechanics.arena,
+            this.vfx ? this.vfx.getSnapshot() : null
+          );
         },
       });
 
       this.stateManager.register(STATES.GRAND_VICTORY, {
         enter: () => {
           this.mechanics.releaseGrab();
+          if (this.vfx) this.vfx.clearScreenFeedback();
+          if (this.audio) {
+            this.audio.setMusicMode('none');
+            this.audio.playGrandVictory();
+          }
           this.progression.markCompleted(this.activeLevelId);
           this.ui.setGrandVictoryStats({
             chambers: `${this.progression.getCompletedCount()} / ${Dynamo.LEVELS.length}`,
@@ -293,18 +356,87 @@
         update: () => { },
         render: (ctx) => {
           this.backdrop.render(ctx);
-          this.arenaRenderer.render(ctx, this.mechanics.arena);
+          this.arenaRenderer.render(
+            ctx,
+            this.mechanics.arena,
+            this.vfx ? this.vfx.getSnapshot() : null
+          );
         },
       });
     }
 
+    toggleAudio() {
+      if (!this.audio) return false;
+      const muted = this.audio.toggleMute();
+      this.ui.setAudioMuted(muted);
+      return muted;
+    }
+
     _bindEvents() {
-      this._unsubState = this.events.on('state:change', ({ to }) => {
-        this.ui.syncState(to);
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
-        }
-      });
+      const { STATES } = Dynamo.CONFIG;
+      this._unsubs.push(
+        this.events.on('state:change', ({ to }) => {
+          this.ui.syncState(to);
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+        })
+      );
+
+      this._unsubs.push(
+        this.events.on('block:selected', () => {
+          if (this.audio && this.stateManager.getCurrent() === STATES.ACTIVE) {
+            this.audio.playBlockSelect();
+          }
+        }),
+        this.events.on('block:released', () => {
+          if (this.audio && this.stateManager.getCurrent() === STATES.ACTIVE) {
+            this.audio.playBlockRelease();
+          }
+        }),
+        this.events.on('block:moved', (payload) => {
+          if (this.audio && this.stateManager.getCurrent() === STATES.ACTIVE) {
+            this.audio.playBlockMove(payload ? payload.speed : 0);
+          }
+        }),
+        this.events.on('bridge:completed', (payload) => {
+          if (this.audio) {
+            this.audio.playPolarityConnect();
+            this.audio.playLaserBridgeActivate();
+          }
+          if (this.vfx && payload) {
+            this.vfx.spawnBridgeActivation(payload.bridge);
+          }
+        }),
+        this.events.on('bridge:failed', (summary) => {
+          if (
+            this.audio &&
+            summary &&
+            summary.reason === Dynamo.BRIDGE_FAILURE.SAME_POLARITY
+          ) {
+            this.audio.playRepulsion();
+          }
+        }),
+        this.events.on('torque:warning', (payload) => {
+          if (this.audio) this.audio.playTorqueWarning();
+          if (this.vfx && payload) this.vfx.spawnTorqueWarningSparks(payload.zone);
+        }),
+        this.events.on('torque:surge', () => {
+          if (this.audio) this.audio.playTorqueSurge();
+        }),
+        this.events.on('hazard:impact', (payload) => {
+          if (this.audio) this.audio.playHazardHit();
+          if (this.vfx && payload) {
+            this.vfx.triggerHazardImpact(payload.x, payload.y, payload.intensity);
+          }
+        }),
+        this.events.on('resonance:discharge', () => {
+          if (this.audio) this.audio.playHazardHit();
+          if (this.vfx) {
+            this.vfx.triggerHazardImpact(null, null, 0.9, '255, 107, 74');
+          }
+        })
+      );
     }
 
     start() {
@@ -533,8 +665,14 @@
 
     destroy() {
       this.loop.stop();
-      if (this._unsubState) {
-        this._unsubState();
+      if (this._unsubs) {
+        for (const unsub of this._unsubs) {
+          unsub();
+        }
+        this._unsubs = [];
+      }
+      if (this.audio) {
+        this.audio.destroy();
       }
       this.ui.destroy();
       this.input.destroy();

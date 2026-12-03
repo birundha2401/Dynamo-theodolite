@@ -103,6 +103,11 @@
       this._onVictoryReplay = () => this._handlers.onReplayLevel();
       this._onVictoryLevels = () => this._handlers.onOpenLevelSelect();
       this._onVictoryHome = () => this._handlers.onHome();
+      this._onAudioToggle = () => {
+        if (this._handlers.onToggleAudio) {
+          this._handlers.onToggleAudio();
+        }
+      };
 
       this._bind();
     }
@@ -129,6 +134,9 @@
       this._els.btnVictoryReplay.addEventListener('click', this._onVictoryReplay);
       this._els.btnVictoryLevels.addEventListener('click', this._onVictoryLevels);
       this._els.btnVictoryHome.addEventListener('click', this._onVictoryHome);
+      if (this._els.btnAudioToggle) {
+        this._els.btnAudioToggle.addEventListener('click', this._onAudioToggle);
+      }
     }
 
     destroy() {
@@ -153,6 +161,21 @@
       this._els.btnVictoryReplay.removeEventListener('click', this._onVictoryReplay);
       this._els.btnVictoryLevels.removeEventListener('click', this._onVictoryLevels);
       this._els.btnVictoryHome.removeEventListener('click', this._onVictoryHome);
+      if (this._els.btnAudioToggle) {
+        this._els.btnAudioToggle.removeEventListener('click', this._onAudioToggle);
+      }
+    }
+
+    setAudioMuted(muted) {
+      const btn = this._els.btnAudioToggle;
+      if (!btn) return;
+      const isMuted = Boolean(muted);
+      btn.textContent = isMuted ? 'SOUND: OFF' : 'SOUND: ON';
+      btn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
+      btn.setAttribute('aria-label', isMuted ? 'Unmute sound' : 'Mute sound');
+      if (btn.classList && typeof btn.classList.toggle === 'function') {
+        btn.classList.toggle('is-muted', isMuted);
+      }
     }
 
     isHowToPlayOpen() {

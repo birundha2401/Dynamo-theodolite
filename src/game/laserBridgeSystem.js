@@ -274,10 +274,16 @@
         this._flashTimers.set(cand.pairKey, 0.75);
       }
 
+      const flashRemaining = this._flashTimers.get(cand.pairKey) || 0;
+      const elapsedSinceActivate = 0.75 - flashRemaining;
+      const activationProgress =
+        flashRemaining > 0 ? Math.min(1, Math.max(0.1, elapsedSinceActivate / 0.26)) : 1;
+
       const bridge = {
         ...cand,
         stage,
-        completionFlash: Math.max(0, (this._flashTimers.get(cand.pairKey) || 0) / 0.75),
+        completionFlash: Math.max(0, flashRemaining / 0.75),
+        activationProgress,
       };
       arena.bridges.push(bridge);
 

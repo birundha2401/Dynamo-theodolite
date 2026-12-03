@@ -976,7 +976,7 @@ body {
   left: 50%;
   bottom: clamp(10px, 1.8vw, 18px);
   transform: translateX(-50%);
-  max-width: min(760px, 88%);
+  max-width: min(720px, calc(100% - 240px));
   padding: 7px 14px;
   display: inline-flex;
   align-items: center;
@@ -1138,4 +1138,19 @@ body {
 
 .complete-actions .arcade-btn {
   width: min(240px, 100%);
+}
+
+/* Global Audio Mute/Unmute Toggle */
+.audio-toggle-btn {
+  position: absolute;
+  right: clamp(12px, 2vw, 22px);
+  bottom: clamp(10px, 1.8vw, 18px);
+  z-index: 25;
+  pointer-events: auto;
+  min-width: 92px;
+}
+
+.audio-toggle-btn.is-muted {
+  color: var(--text-muted);
+  border-color: var(--steel-trim);
 }

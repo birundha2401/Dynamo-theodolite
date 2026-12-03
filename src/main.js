@@ -63,6 +63,7 @@
         btnVictoryReplay: document.getElementById('btn-victory-replay'),
         btnVictoryLevels: document.getElementById('btn-victory-levels'),
         btnVictoryHome: document.getElementById('btn-victory-home'),
+        btnAudioToggle: document.getElementById('btn-audio-toggle'),
       },
     };
 
